@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Database\Seeds;
+
+use CodeIgniter\Database\Seeder;
+
+/**
+ * Seeder data produksi.
+ *
+ * Berisi data yang wajib ada pada setiap instalasi aplikasi, baik di
+ * lingkungan pengembangan maupun di hosting sekolah:
+ *
+ * - Konfigurasi aplikasi dan profil sekolah
+ * - Tahun ajaran (2025/2026 semester 1 sebagai tahun ajaran aktif)
+ * - Batas kategori kelayakan angket
+ * - Kelas 1 sampai 6
+ * - Mata pelajaran
+ * - Satu akun administrator
+ */
+class ProduksiSeeder extends Seeder
+{
+    public function run()
+    {
+        $this->call('PengaturanSeeder');
+        $this->call('TahunAjaranSeeder');
+        $this->call('KategoriKelayakanSeeder');
+        $this->call('KelasMapelSeeder');
+        $this->call('AdminSeeder');
+    }
+}

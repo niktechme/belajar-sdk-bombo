@@ -1,0 +1,59 @@
+#--------------------------------------------------------------------
+# CONTOH KONFIGURASI LINGKUNGAN APLIKASI
+# E-Belajar SDK Bombo
+#
+# Salin berkas ini menjadi ".env" pada akar proyek, lalu sesuaikan
+# nilainya dengan konfigurasi server Anda.
+#--------------------------------------------------------------------
+CI_ENVIRONMENT = development
+
+#--------------------------------------------------------------------
+# APLIKASI
+#--------------------------------------------------------------------
+# baseURL mengikuti alamat jangkauan aplikasi.
+# - XAMPP  : http://localhost/ebelajar/
+# - Laragon: http://localhost/ebelajar/
+# - CLI    : http://localhost:8080/
+app.baseURL = 'http://localhost:8080/'
+app.indexPage = 'index.php'
+app.forceGlobalSecureRequests = false
+app.CSPEnabled = false
+
+#--------------------------------------------------------------------
+# DATABASE (MySQL / MariaDB)
+#--------------------------------------------------------------------
+database.default.hostname = 127.0.0.1
+database.default.database = ebelajar_sdk_bombo
+database.default.username = root
+database.default.password = ''
+database.default.DBDriver = MySQLi
+database.default.DBPrefix =
+database.default.port = 3306
+database.default.charset = utf8mb4
+database.default.DBCollat = utf8mb4_general_ci
+
+database.tests.hostname = 127.0.0.1
+database.tests.database = ebelajar_sdk_bombo_test
+database.tests.username = root
+database.tests.password = ''
+database.tests.DBDriver = MySQLi
+database.tests.DBPrefix =
+database.tests.charset = utf8mb4
+database.tests.DBCollat = utf8mb4_general_ci
+database.tests.port = 3306
+
+#--------------------------------------------------------------------
+# ENCRYPTION
+# Generate dengan: php spark key:generate
+#--------------------------------------------------------------------
+encryption.key =
+
+#--------------------------------------------------------------------
+# SESSION
+#--------------------------------------------------------------------
+session.driver = 'CodeIgniter\Session\Handlers\FileHandler'
+
+#--------------------------------------------------------------------
+# LOGGER
+#--------------------------------------------------------------------
+logger.threshold = 4

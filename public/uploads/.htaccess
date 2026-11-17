@@ -1,0 +1,20 @@
+# Aturan Keamanan Folder Unggahan
+
+# Menjalankan berkas skrip di dalam folder unggahan tidak diperbolehkan.
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|phps|phar|cgi|pl|py|sh)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Mematikan listing isi direktori.
+Options -Indexes
+
+# Halaman kosong untuk mencegah listing direktori.
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>

@@ -1,0 +1,327 @@
+# E-Belajar SDK Bombo
+
+Aplikasi Pembelajaran Berbasis Teknologi Digital untuk Meningkatkan Kualitas
+Pembelajaran pada **SD Katolik Bombo** (Sumba Barat Daya, NTT).
+
+Judul skripsi: *Pengembangan Aplikasi Pembelajaran Berbasis Teknologi Digital untuk
+Meningkatkan Kualitas Pembelajaran pada Sekolah Dasar Katolik Bombo*
+(R&D model **ADDIE**; produk ini merupakan hasil tahap **Development**).
+
+---
+
+## Teknologi
+
+| Komponen | Versi / Keterangan |
+|---|---|
+| PHP | 8.2+ (diuji pada PHP 8.4) |
+| CodeIgniter | 4.7.x |
+| Basis data | MySQL 8 / MariaDB 10.4+ |
+| Antarmuka | AdminLTE 3.2 (Bootstrap 4) — disalin lokal, tanpa build tool Node |
+| Plugin | DataTables, SweetAlert2, Chart.js, Select2, Summernote |
+| Sanitasi HTML | HTMLPurifier 4.19 (pencegahan XSS pada isi materi) |
+| Ekspor laporan | PhpSpreadsheet (Excel) & dompdf (PDF) |
+
+## Peran Pengguna
+
+1. **Admin** — mengelola seluruh data master, akun, dan laporan.
+2. **Guru** — mengelola materi, bank soal, kuis, serta melihat hasil siswa.
+3. **Siswa** — belajar materi, mengerjakan latihan/pre-test/post-test, melihat nilai.
+4. **Penilai** (Ahli Materi & Ahli Media) — mengisi angket validasi.
+
+---
+
+## Instalasi Cepat
+
+```bash
+# 1. Install dependensi
+composer install
+
+# 2. Siapkan konfigurasi
+copy env .env            # Windows
+cp env .env              # Linux/macOS
+php spark key:generate
+
+# 3. Sesuaikan kredensial basis data pada .env
+#    database.default.hostname = 127.0.0.1
+#    database.default.database = ebelajar_sdk_bombo
+#    database.default.username = root
+#    database.default.password =
+
+# 4. Buat basis data, jalankan migration, dan isi data awal
+php spark db:create ebelajar_sdk_bombo
+php spark migrate
+php spark db:seed DatabaseSeeder
+
+# 5. Jalankan server pengembangan
+php spark serve
+```
+
+Buka `http://localhost:8080/` pada browser.
+
+> Catatan: CodeIgniter lebih mengutamakan variabel lingkungan sistem (OS environment)
+> daripada nilai pada `.env`. Bila variabel `database.default.*` sudah diset pada
+> sistem, nilainya yang digunakan.
+
+> Untuk pembaruan skema gunakan `php spark migrate`. Perintah
+> `php spark migrate:refresh` dan `php spark migrate:rollback` mengubah struktur
+> basis data dan dapat menghapus data. Cadangkan basis data terlebih dahulu.
+>
+> Sesi login terikat pada `password_hash` akun. Setelah `migrate:refresh` +
+> `db:seed`, seluruh pengguna otomatis keluar karena sidik jari sesi tidak lagi
+> cocok dengan akun di basis data.
+
+## Data Produksi dan Data Demo
+
+| Jenis | Seeder | Isi |
+|---|---|---|
+| Produksi | `ProduksiSeeder` | Profil sekolah, tahun ajaran, kategori kelayakan, kelas 1–6, mata pelajaran, akun administrator |
+| Demo | `DemoSeeder` | Guru, siswa, materi, soal, kuis, KKTP, pengampu, angket beserta responden contoh |
+
+Seluruh baris yang dibuat `DemoSeeder` ditandai `is_demo = 1`. Perintah berikut hanya
+menghapus baris bertanda tersebut, sehingga data asli (hasil impor guru/siswa dan data
+penelitian) tidak pernah tersentuh:
+
+```bash
+php spark demo:bersihkan          # menampilkan konfirmasi
+php spark demo:bersihkan ya       # langsung menghapus
+php spark demo:bersihkan --force  # tanpa konfirmasi
+```
+
+## Akun Percobaan (hasil seeder)
+
+| Nama Pengguna | Kata Sandi | Peran |
+|---|---|---|
+| `admin` | `admin123` | Administrator (wajib mengganti kata sandi saat login pertama) |
+| `guru1`, `guru2` | `guru123` | Guru (wajib mengganti kata sandi saat login pertama) |
+| `siswa1` … `siswa4` | `siswa123` | Siswa (Kelas 1, kata sandi awal mudah diketik) |
+| `penilai1`, `penilai2` | `penilai123` | Penilai (wajib mengganti kata sandi saat login pertama) |
+
+> Kata sandi disimpan dengan `password_hash(..., PASSWORD_DEFAULT)`. Ganti seluruh
+> kata sandi ini sebelum aplikasi digunakan pada uji coba sesungguhnya.
+
+## Alur Kata Sandi (Keamanan)
+
+1. **Pembuatan akun** (formulir atau impor Excel): `AkunService` membuat kata sandi
+   acak di memori, menyimpannya **sebagai hash** (`PASSWORD_DEFAULT`) pada tabel
+   `users`, dan mengembalikannya ke pemanggil. Kata sandi asli tidak pernah
+   ditulis ke tabel mana pun dan tidak pernah ditulis ke berkas log.
+2. **Penayangan**: kata sandi baru ditampilkan **satu kali** melalui flash message
+   (disimpan sementara pada session), lalu terhapus otomatis setelah dibaca.
+3. **Reset kata sandi** oleh administrator: alur sama — hash baru disimpan, kata sandi
+   ditampilkan satu kali melalui flash message.
+4. **Cetak daftar akun**: berkas PDF dan Excel daftar akun **tidak memuat kata sandi**
+   sama sekali. Daftar hanya berisi nama pengguna, nama lengkap, peran, dan status.
+5. **Wajib ganti kata sandi** mengikuti peran (pengaturan `wajib_ganti_sandi_*`):
+   admin, guru, dan penilai wajib mengganti; siswa tidak wajib (dapat diaktifkan
+   administrator melalui menu Pengaturan pada Fase 8).
+
+## Modul yang Tersedia
+
+| Fase | Modul | Status |
+|---|---|---|
+| 1 | Setup proyek, konfigurasi, layout AdminLTE, ERD | Selesai |
+| 2 | Migration (25 tabel), seeder, autentikasi, filter role, dasbor | Selesai |
+| 3 | **Modul A** — master data: tahun ajaran, kelas, mata pelajaran, guru, siswa, pengampu, KKTP/KKM, akun pengguna, impor Excel, ekspor & cetak daftar akun | Selesai |
+| 4 | **Modul B & E** — materi pembelajaran (guru dan siswa) dan laporan aktivitas belajar | Selesai |
+| 4.1 | Perbaikan: validasi unik saat ubah data, overlay proses, teks konfirmasi berbasis atribut, dan perbaikan pustaka DataTables (indikator "Memuat data..." yang menggantung) | Selesai |
+| 5 | Modul C & D — bank soal, kuis, pre-test, post-test, pengerjaan, dan hasil | Selesai (5A–5D) |
+| 6 | Modul F — efektivitas belajar (N-Gain, ketuntasan, ekspor) | Selesai |
+| 7 | Modul G — angket kelayakan | Selesai |
+| 8 | Modul H & I — dasbor akhir, pengaturan, backup | Selesai |
+| 9 | Pengujian, hardening, panduan deploy | Menunggu |
+
+## Aturan Penilaian Asesmen (Fase 5)
+
+Aturan berikut menjadi rujukan bersama untuk bank soal, kuis, pre-test, dan
+post-test. Aturan yang sama dijelaskan pada komentar migrasi
+`2026-01-05-000033` s.d. `2026-01-05-000035` dan pada `docs/ERD.md` bagian 4.
+
+### Tipe soal dan kunci jawaban
+
+| Tipe soal | Jumlah opsi | Aturan kunci |
+|---|---|---|
+| `pilihan_ganda` | 4 (A–D) | Tepat satu opsi bertanda kunci |
+| `benar_salah` | 2 | Tepat satu opsi bertanda kunci |
+| `isian` | 0 | Minimal satu kunci pada tabel `soal_kunci` |
+| `esai` | 0 | Tanpa kunci; dinilai guru dengan skor 0..`bobot` |
+
+- Kunci isian dinormalisasi: **trim**, **huruf kecil**, dan **spasi ganda
+  dirapatkan** sebelum disimpan maupun dibandingkan.
+- Kunci dan opsi soal **tidak boleh diubah** bila soal tersebut sudah dipakai
+  pada kuis yang sudah memiliki percobaan siswa. Penjaga ini berada di level
+  Model (bukan hanya di antarmuka).
+
+### Skor dan nilai akhir
+
+1. **Skor yang berlaku** untuk sebuah soal pada sebuah kuis adalah
+   `kuis_soal.skor`.
+2. `kuis.skor_per_soal` **hanya nilai bawaan** — bukan penentu nilai.
+   `soal.bobot` (poin maksimal soal) menjadi nilai bawaan `kuis_soal.skor`
+   ketika soal ditambahkan ke sebuah kuis.
+3. Skor setiap jawaban tersimpan pada `percobaan_jawaban.skor` (skor otomatis
+   maupun skor esai dari guru). **Tidak ada** kolom `nilai_otomatis` maupun
+   `nilai_esai` pada tabel `percobaan`.
+4. Nilai akhir percobaan = **(poin diperoleh / total poin) × 100**, 2 desimal.
+   - Poin diperoleh = jumlah `percobaan_jawaban.skor`.
+   - Total poin = jumlah `kuis_soal.skor` untuk soal-soal pada kuis tersebut.
+5. Nilai percobaan **dihitung ulang** setiap kali guru menilai esai.
+6. Bila seorang siswa melakukan beberapa percobaan, nilai yang dipakai adalah
+   **nilai tertinggi**.
+7. `kuis.tahun_ajaran_id` **wajib** diisi (ON DELETE RESTRICT).
+
+### Tenggat percobaan
+
+Tenggat percobaan adalah waktu yang **lebih awal** antara
+(`started_at` + `kuis.durasi_menit`) dan `kuis.tanggal_selesai`. Tenggat yang
+berlaku saat percobaan dimulai disimpan pada `percobaan.batas_waktu` agar
+tetap konsisten walaupun data kuis berubah.
+
+### Pencatatan jawaban
+
+- Jawaban siswa mengacu ke `soal_opsi.id` (`opsi_id`), **bukan** huruf label
+  yang tampil.
+- `percobaan_jawaban.urutan_soal` dan `percobaan_jawaban.urutan_opsi`
+  menyimpan urutan soal dan opsi **per percobaan**, sehingga urutan tetap
+  sama ketika halaman dimuat ulang atau dilanjutkan.
+
+### Penerapan aturan (Fase 5B–5D)
+
+| Ketentuan | Tempat penerapan |
+|---|---|
+| Validasi per tipe soal | `App\Models\SoalModel::validasiTipe()` |
+| Normalisasi kunci dan jawaban isian | `App\Models\SoalKunciModel::normalisasi()` dan `setara()` |
+| Seluruh penulisan bank soal | `App\Services\SoalService` (dijaga oleh `tests/uji-aturan-tulis.php`) |
+| Kuncian soal yang sudah dipakai | `App\Models\SoalModel::terkunci()` dan `App\Services\SoalService` |
+| Kuncian kuis dan komposisi soal | `App\Models\KuisModel::terkunci()` dan `App\Services\SoalService` |
+| Tenggat percobaan | `App\Models\PercobaanModel::hitungBatasWaktu()` (zona waktu aplikasi, tanpa `NOW()` MySQL) |
+| Mulai percobaan (atomik) | `App\Services\PercobaanService::mulaiPercobaan()` (transaksi + `SELECT ... FOR UPDATE`) |
+| Lembar jawaban dan urutan soal/opsi | `App\Services\PercobaanService::siapkanLembarJawaban()` |
+| Autosave jawaban | `App\Services\PercobaanService::simpanJawaban()` (upsert pada batasan UNIQUE) |
+| Penutupan malas | `App\Services\PercobaanService::tutupPercobaanTerlambat()` dan perintah `php spark percobaan:tutup` |
+| Penilaian esai | `App\Services\PercobaanService::nilaiJawabanEsai()` |
+| Nilai akhir dan nilai tertinggi | `App\Services\PerhitunganNilaiService` dan `App\Models\PercobaanModel::nilaiTertinggi()` |
+
+### Alur bank soal dan kuis (Fase 5C–5D)
+
+- **Guru** mengelola bank soal pada menu *Bank Soal* dan kuis pada menu
+  *Kuis & Asesmen*. Komposisi soal (`kuis_soal`) diatur pada halaman kuis,
+  termasuk urutan dan skor tiap soal.
+- Kuis hanya dapat dipublikasikan setelah memiliki soal dan aturan pasangan
+  pre-test/post-test terpenuhi. Kuis yang sudah memiliki percobaan siswa
+  terkunci: mapel, kelas, jenis, pasangan, dan komposisi soal tidak dapat
+  diubah.
+- **Siswa** membuka *Latihan & Ujian*, memilih kuis sesuai kelasnya, lalu
+  mengerjakan dengan Autosave. Sisa waktu dihitung dari
+  `percobaan.batas_waktu`; jawaban ditolak setelah waktu habis.
+- Hasil siswa mengikuti `kuis.tampilkan_hasil`: `tidak` (tidak ditampilkan),
+  `segera` (setelah percobaan selesai), atau `setelah` (setelah kuis
+  berstatus `selesai` atau melewati `tanggal_selesai`).
+- **Guru** menilai jawaban esai pada menu *Hasil Kuis*. Nilai percobaan
+  dihitung ulang setiap kali penilaian disimpan, dan status percobaan berubah
+  dari `menunggu_penilaian` menjadi `dinilai` setelah seluruh esai dinilai.
+
+### Alur laporan efektivitas (Fase 6)
+
+- **Admin** membuka menu *Laporan → Efektivitas Belajar*; **guru** membuka
+  *Evaluasi → Efektivitas Belajar*. Guru hanya melihat kuis post-test miliknya,
+  sedangkan admin melihat seluruh pasangan pre-test/post-test.
+- Pasangan diambil dari `kuis.pasangan_id` pada post-test. Bila kosong, sistem
+  mencari pre-test dengan mapel, kelas, dan tahun ajaran yang sama.
+- Nilai pre-test dan post-test mengikuti pengaturan `pilih_nilai_pre` dan
+  `pilih_nilai_post`. Hanya percobaan final (`selesai`, `habis_waktu`, `dinilai`)
+  yang dihitung; percobaan `menunggu_penilaian` diabaikan.
+- N-Gain dihitung dengan rumus `(post − pre) / (100 − pre)` dan dikategorikan
+  Tinggi (≥ 0,7), Sedang (≥ 0,3), atau Rendah (< 0,3). Ketuntasan memakai
+  `mapel_kktp.nilai_kkm` untuk mapel, kelas, dan tahun ajaran yang sama.
+- Halaman menampilkan ringkasan rata-rata, grafik nilai dan sebaran kategori,
+  tabel per siswa, serta ekspor **Excel** dan **PDF** sesuai filter.
+- Perhitungan dilakukan `App\Services\EfektivitasService` secara real-time
+  (tanpa tabel cache) dan diuji oleh `tests/uji-model-fase6.php`.
+
+### Alur angket kelayakan (Fase 7)
+
+- **Admin** membuka menu *Master Data → Angket Kelayakan* untuk mengelola
+  instrumen, aspek, dan butir pernyataan. Angket baru berstatus `draft` dan
+  hanya dapat diaktifkan setelah memiliki butir.
+- Struktur angket (aspek dan butir) serta penghapusan angket **dikunci** setelah
+  angket memiliki responden, agar persentase yang sudah dihitung tidak berubah.
+- **Penilai** (ahli materi dan ahli media) membuka menu *Validasi → Angket
+  Kelayakan*, mengisi skala Likert 1–5, menuliskan saran, dan dapat memilih
+  anonim. Satu pengguna hanya dapat mengisi satu angket satu kali.
+- Persentase kelayakan dihitung real-time oleh `App\Services\KelayakanService`
+  dengan rumus `(total skor aktual / total skor ideal) × 100`. Skor ideal adalah
+  jumlah `angket_item.skala_max`; kategori diambil dari tabel
+  `kategori_kelayakan`.
+- Rekap admin menampilkan persentase gabungan seluruh responden, rata-rata
+  persentase per responden, rekap per aspek dan per butir, serta ekspor
+  **Excel** (dua sheet: rekap responden dan rekap aspek) dan **PDF**.
+
+### Alur dasbor akhir, pengaturan, dan cadangan (Fase 8)
+
+- **Dasbor admin** menampilkan ringkasan jumlah siswa, guru, materi, kuis, soal,
+  percobaan, dan akun; rata-rata serta nilai tertinggi; aktivitas belajar
+  14 hari terakhir; distribusi nilai; komposisi pengguna; ringkasan kelayakan
+  angket; aktivitas siswa terbaru; dan informasi sistem. Seluruh angka dihitung
+  real-time oleh `App\Services\DasborService` tanpa tabel cache.
+- **Pengaturan** (menu *Sistem → Pengaturan*) menyimpan profil sekolah beserta
+  logo, aturan pemilihan nilai pre-test/post-test, kebijakan paksa ganti kata
+  sandi per peran, dan CRUD batas `kategori_kelayakan`. Logo disimpan pada
+  `public/uploads/pengaturan`; kategori divalidasi agar batas bawah tidak
+  melebihi batas atas.
+- **Cadangan basis data** (menu *Sistem → Cadangan Basis Data*) membuat berkas
+  SQL dari seluruh tabel melalui `App\Services\BackupService`, menyimpannya di
+  `writable/backups` (di luar document root), dan mencatatnya pada `db_backup`.
+  Berkas dapat diunduh dan dihapus dari antarmuka. **Pemulihan tidak disediakan
+  di antarmuka**; berkas `.sql` diimpor manual melalui phpMyAdmin atau CLI agar
+  data aktif tidak terhapus tanpa sengaja.
+
+## Pengujian Otomatis
+
+Skrip uji otomatis berada pada folder `tests/` dan dapat dijalankan ulang dengan satu
+perintah. Hasilnya dapat dipakai sebagai bukti pengujian pada Bab IV.
+
+```bash
+# Prasyarat: server pengembangan berjalan (php spark serve)
+powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1
+```
+
+| Skrip | Fase | Cakupan |
+|---|---|---|
+| `tests/uji-fase2.ps1` | 2 | Autentikasi, CSRF, filter role, sesi, logout |
+| `tests/uji-fase3.ps1` | 3 | Master data (CRUD, validasi, impor, ekspor, FK) |
+| `tests/uji-fase4.ps1` | 4 | Materi (pembatasan pengampu, filter kelas halaman ubah, navlink aktif, header dinamis, sanitasi XSS, YouTube), aktivitas belajar, pembuktian `demo:bersihkan` |
+| `tests/uji-fase41.ps1` | 4.1 | Validasi unik saat ubah data, overlay proses, konfirmasi berbasis atribut |
+| `tests/uji-view-konfirmasi.php` | 4.1 | Uji statis konsistensi teks konfirmasi pada seluruh view |
+| `tests/uji-skema.php` | 5A | Uji skema: kolom, ENUM, dan aturan kunci asing hasil Fase 5A |
+| `tests/uji-fase5.ps1` | 5B | Uji bank soal dan asesmen: penilaian tiap tipe soal, normalisasi isian, kuncian soal terkunci, batas percobaan, klik ganda, autosave setelah waktu habis, penutupan malas, nilai tertinggi |
+| `tests/uji-model-fase5cd.php` | 5C–5D | Uji model/service: aturan kuis, tenggat dan sisa waktu, permutasi opsi, urutan soal/opsi permanen, penyembunyian kunci, validasi Autosave, kuncian kuis, penilaian esai, dan status kuis |
+| `tests/uji-fase5cd.ps1` | 5C–5D | Uji HTTP: CRUD soal guru, komposisi dan publikasi kuis, pengerjaan siswa (mulai, Autosave, kumpulkan), aturan `tampilkan_hasil`, serta rekap dan rincian hasil guru |
+| `tests/uji-model-fase6.php` | 6 | Uji model/service: rumus N-Gain, kategori, pemilihan nilai pre/post, pencarian pasangan, rekap per siswa, KKM, ringkasan, dan pembatasan guru |
+| `tests/uji-fase6.ps1` | 6 | Uji HTTP: halaman efektivitas admin/guru, filter pasangan, tampilan N-Gain dan ketuntasan, grafik, serta ekspor Excel/PDF |
+| `tests/uji-model-fase7.php` | 7 | Uji model/service: rumus kelayakan, pembagian nol, batas kategori, rekap responden/aspek/butir, hasil responden, validasi skor, penolakan angket tidak valid, dan pencegahan pengisian ganda |
+| `tests/uji-fase7.ps1` | 7 | Uji HTTP: pengelolaan angket/aspek/butir admin, perubahan status, pengisian penilai, pengisian ganda, rekap, ekspor Excel/PDF, dan pembatasan peran |
+| `tests/uji-model-fase8.php` | 8 | Uji model/service: ringkasan dasbor, grafik aktivitas, distribusi nilai, komposisi pengguna, ringkasan kelayakan, aktivitas terbaru, informasi sistem, pembuatan/pengunduhan/penghapusan cadangan, penolakan path traversal, aturan nilai, dan kategori kelayakan |
+| `tests/uji-fase8.ps1` | 8 | Uji HTTP: dasbor akhir, menu Sistem, profil sekolah dan logo, aturan nilai serta kata sandi, CRUD kategori kelayakan, pembuatan/unduhan/penghapusan cadangan SQL, dan pembatasan peran |
+
+Rincian skrip tersedia pada `tests/README.md`.
+
+## Menjalankan di XAMPP/Laragon
+
+1. Salin folder proyek ke `C:\xampp\htdocs\ebelajar` (atau `C:\laragon\www\ebelajar`).
+2. Arahkan document root web server ke folder `public` (opsional; bila tidak
+   dimungkinkan, aplikasi tetap berjalan melalui `index.php` di URL).
+3. Sesuaikan `app.baseURL` pada `.env`, contoh: `http://localhost/ebelajar/`.
+4. Jalankan `php spark migrate` dan `php spark db:seed ProduksiSeeder` dari CLI.
+
+## Dokumentasi
+
+| Berkas | Isi |
+|---|---|
+| `docs/ERD.md` | Rancangan basis data (26 tabel), relasi, indeks, penanda `is_demo`, aturan penilaian asesmen (Fase 5), rumus N-Gain & kelayakan |
+| `docs/STRUKTUR-PROYEK.md` | Struktur folder, konvensi penamaan, daftar pustaka, dan daftar ukuran keamanan |
+| `docs/PANDUAN-INSTALASI.md` | Panduan instalasi & deploy (dibuat pada Fase 9) |
+| `tests/README.md` | Penjelasan skrip uji otomatis |
+
+## Lisensi
+
+Dibuat untuk keperluan skripsi S1 Teknik Informatika.

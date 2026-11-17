@@ -1,0 +1,94 @@
+# Pengujian Otomatis Aplikasi
+
+Skrip uji otomatis menggunakan **PowerShell** (tersedia bawaan pada Windows 10/11)
+dan injuring aplikasi yang sedang berjalan melalui HTTP. Hasil pengujian ini
+dapat dipakai sebagai bukti pengujian pada Bab IV skripsi.
+
+## Prasyarat
+
+1. Server pengembangan berjalan:
+
+   ```bash
+   php spark serve
+   ```
+
+2. Basis data sudah siap:
+
+   ```bash
+   php spark migrate
+   php spark db:seed DatabaseSeeder
+   ```
+
+3. Alamat server dapat diubah melalui variabel lingkungan `E_BASE_URL`
+   (bawaan `http://127.0.0.1:8080`).
+
+## Menjalankan
+
+```bash
+# Seluruh skrip
+powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1
+
+# Skrip tertentu
+powershell -ExecutionPolicy Bypass -File tests\uji-fase2.ps1
+powershell -ExecutionPolicy Bypass -File tests\uji-fase3.ps1
+powershell -ExecutionPolicy Bypass -File tests\uji-fase4.ps1
+powershell -ExecutionPolicy Bypass -File tests\uji-fase6.ps1
+powershell -ExecutionPolicy Bypass -File tests\uji-fase7.ps1
+powershell -ExecutionPolicy Bypass -File tests\uji-fase8.ps1
+```
+
+## Daftar Skrip
+
+| Berkas | Fase | Cakupan Uji |
+|---|---|---|
+| `uji-fase2.ps1` | 2 | Halaman masuk, token CSRF, penolakan POST tanpa token, login gagal/berhasil, filter role (403), sesi dan logout POST, login siswa/guru/penilai |
+| `uji-fase3.ps1` | 3 | Sembilan halaman master data, sidebar Master Data, tambah/ubah/hapus kelas, validasi model, penolakan hapus ber-relasi, impor dan ekspor Excel, daftar akun per kelas (PDF/Excel), endpoint token CSRF |
+| `uji-fase4.ps1` | 4 | Pembatasan mapel-kelas di server, filter kelas pada halaman ubah materi, navlink sidebar aktif, teks header dinamis sesuai peran, sanitasi HTML (XSS), validasi tautan YouTube, unggah gambar, halaman belajar siswa, tandai dibaca, heartbeat durasi, laporan aktivitas guru/admin, ekspor Excel, pembuktian `demo:bersihkan` hanya menghapus data demo |
+| `uji-fase41.ps1` | 4.1 | Validasi unik saat ubah data (6 modul: ubah tanpa mengubah kolom unik berhasil, ubah ke nilai milik record lain ditolak), keberadaan overlay proses, footer aplikasi, dan uji statis konfirmasi view |
+| `uji-view-konfirmasi.php` | 4.1 | Uji statis atas seluruh view: setiap konfirmasi memiliki judul/teks sendiri atau ditandai `data-aksi="hapus"`, teks "dihapus"/"Ya, Hapus" hanya pada aksi hapus, dan tautan Lihat/Detail tanpa konfirmasi |
+| `uji-aset.php` | 4.1 | Uji statis integritas aset: seluruh berkas JS/CSS yang dirujuk layout ada dan berukuran wajar (menangkap berkas gagal diunduh), CSS dasar DataTables dimuat, versi pustaka DataTables seragam, dan **setiap font yang dirujuk CSS editor (Summernote) tersedia serta dapat diunduh (HTTP 200, ukuran > 0)** |
+| `uji-browser.php` | 4.1 | Uji tampilan berbasis peramban headless (Edge/Chrome): memastikan tidak ada galat JavaScript, indikator pemrosesan DataTables tidak menggantung, dan **font ikon editor benar-benar termuat** (`document.fonts.check`). Dilewati bila peramban tidak tersedia |
+| `uji-skema.php` | 5A | Uji skema basis data Fase 5: keberadaan tabel dan kolom baru (tipe, aturan NULL, nilai bawaan), daftar ENUM (tipe soal, status percobaan, aturan penampilkan hasil), **aturan kunci asing** (RESTRICT/SET NULL/CASCADE sesuai ketentuan), batasan UNIQUE, dan jumlah migrasi Fase 5A |
+| `uji-fase5.ps1` | 5B | Uji Fase 5: menjalankan uji model, uji aturan tulis, uji skema, perintah `percobaan:tutup`, serta memastikan halaman siswa tetap berfungsi |
+| `uji-model-fase5.php` | 5B | Uji model dan service: **penilaian tiap tipe soal** (pilihan ganda, benar/salah, isian, esai), **normalisasi isian** (trim, huruf kecil, spasi ganda, koma dan titik desimal), **kuncian soal terkunci** (kunci, opsi, jenis, hapus soal, komposisi kuis_soal, dan bobot yang tidak mengubah `kuis_soal.skor`), **batas percobaan**, **klik ganda mulai percobaan**, **autosave ditolak setelah waktu habis**, **penutupan malas**, status menunggu_penilaian, penilaian esai, **nilai tertinggi**, dan validasi pasangan pre-test/post-test |
+| `uji-aturan-tulis.php` | 5B | Uji statis aturan penulisan: **seluruh penulisan ke `soal`, `soal_opsi`, `soal_kunci`, dan `kuis_soal` harus melewati `App\Services\SoalService`**. Uji gagal bila terdapat query builder, model, atau query mentah yang menulis ke tabel-tabel tersebut di luar service |
+| `uji-fase5cd.ps1` | 5C–5D | Uji HTTP alur lengkap: guru membuat soal dan kuis, menyusun soal, mempublikasikan kuis; siswa melihat, memulai, Autosave, dan mengumpulkan jawaban; aturan `tampilkan_hasil` (`segera`, `setelah`, `tidak`); guru membuka rekap dan rincian hasil. Data uji dibersihkan di akhir |
+| `uji-model-fase5cd.php` | 5C–5D | Uji model dan service: aturan kuis (durasi/jumlah soal 0, skor, tanggal), tenggat dan sisa waktu, permutasi opsi, urutan soal/opsi permanen pada `percobaan_jawaban`, penyembunyian kunci saat mengerjakan, validasi Autosave, kuncian kuis, penilaian esai, serta penolakan kuis draft/selesai/di luar jadwal |
+| `uji-model-fase6.php` | 6 | Uji model dan service: rumus N-Gain, kategori Tinggi/Sedang/Rendah, pemilihan nilai pre-test/post-test sesuai pengaturan, pencarian pasangan eksplisit dan otomatis, rekap per siswa (nilai, N-Gain, KKM, ketuntasan), ringkasan rata-rata dan distribusi, serta pembatasan data per guru |
+| `uji-fase6.ps1` | 6 | Uji HTTP: halaman efektivitas admin dan guru, filter pasangan pre-test/post-test, tampilan nama siswa, N-Gain, kategori, ketuntasan, grafik, serta ekspor Excel dan PDF. Data uji dibersihkan di akhir |
+| `uji-model-fase7.php` | 7 | Uji model dan service: rumus kelayakan `(aktual / ideal) × 100`, pembagian nol, batas kategori Sangat Layak s.d. Tidak Layak, rekap responden/aspek/butir, hasil satu responden, validasi kelengkapan dan rentang skor, penolakan angket draf/kelompok non-penilai, pencegahan pengisian ganda, serta daftar dan riwayat penilai |
+| `uji-fase7.ps1` | 7 | Uji HTTP: halaman dan menu angket admin, formulir dan pengelolaan aspek/butir, perubahan status, penghapusan angket tanpa responden, pengisian angket oleh penilai, pengisian ganda, rekap persentase/kategori/saran, ekspor Excel dan PDF, serta pembatasan peran admin/penilai. Data uji dibersihkan di akhir |
+| `uji-model-fase8.php` | 8 | Uji model dan service: ringkasan dasbor, grafik aktivitas 14 hari, distribusi nilai, komposisi pengguna, ringkasan kelayakan, aktivitas terbaru, informasi sistem, dump SQL, pembuatan/pendaftaran/pengunduhan/penghapusan cadangan, penolakan path traversal, aturan nilai, kebijakan kata sandi, dan penentuan kategori kelayakan |
+| `uji-fase8.ps1` | 8 | Uji HTTP: dasbor akhir (grafik, aktivitas terbaru, informasi sistem, status Fase 8), menu Sistem, profil sekolah beserta validasi, aturan nilai dan kata sandi, CRUD kategori kelayakan, pembuatan/unduhan/penghapusan cadangan SQL, serta pembatasan peran admin. Nilai pengaturan asli dikembalikan dan data uji dibersihkan di akhir |
+
+Halaman yang diperiksa `uji-browser.php` berada pada `app/Views/smoke_test.php` dan hanya
+terdaftar pada lingkungan pengembangan (`ENVIRONMENT = development` melalui rute
+`/uji-halaman`), sehingga tidak tersedia pada hosting sekolah.
+
+## Berkas Bantu
+
+| Berkas | Kegunaan |
+|---|---|
+| `lib/helper-uji.ps1` | Fungsi HTTP, pengambilan token CSRF, pembacaan isian formulir, dan pelaporan hasil |
+| `lib/koneksi.php` | Koneksi basis data untuk skrip pembantu (membaca variabel lingkungan atau `.env`) |
+| `lib/bootstrap-ci.php` | Bootstrap CodeIgniter untuk skrip uji yang memakai Model, Service, dan validasi (menggantikan penggunaan mysqli biasa) |
+| `lib/data-asli.php` | Membuat dan memeriksa data "asli" (bukan demo) untuk pembuktian `demo:bersihkan` |
+| `lib/reset-data-uji.php` | Mengembalikan data uji (kata sandi akun, status wajib ganti sandi, tahun ajaran) ke kondisi awal sebelum setiap skrip dijalankan, serta membersihkan kategori `UJI8%` dan cadangan `uji8-%` |
+| `lib/reset-admin.php` | Mengembalikan kata sandi akun administrator ke `admin123` |
+
+## Catatan
+
+- Setiap skrip dijalankan setelah `php spark cache:clear` dan
+  `php tests/lib/reset-data-uji.php`, sehingga hasil uji tidak bergantung pada
+  skrip yang dijalankan sebelumnya.
+- Skrip `uji-fase2.ps1` dan `uji-fase3.ps1` mengubah kata sandi akun
+  `admin` menjadi `admin1234`. Skrip runner mengembalikan kata sandi tersebut
+  ke `admin123` sebelum skrip berikutnya dijalankan.
+- Skrip `uji-fase4.ps1` menghapus seluruh data demo pada langkah terakhir,
+  kemudian memuat ulang data demo (`php spark db:seed DemoSeeder`) agar skrip
+  dapat dijalankan berulang.
+- Data uji yang dibuat skrip ditandai `is_demo = 0` (data asli) sehingga
+  tidak terhapus oleh `php spark demo:bersihkan`.
+- Alamat dasar pengujian mengikuti `app.baseURL` (bawaan
+  `http://localhost:8080`) agar cookie sesi terkirim saat mengikuti redirect.
+  Bawaan dapat diubah melalui variabel lingkungan `E_BASE_URL`.
