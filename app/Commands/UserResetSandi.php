@@ -18,8 +18,10 @@ use CodeIgniter\CLI\CLI;
  * penilai) wajib mengganti kata sandi pada login berikutnya.
  *
  * Kata sandi acak disimpan sementara pada `writable/kredensial/*.txt`
- * (di luar document root). Berkas dihapus otomatis setelah 15 menit oleh
- * `log:bersihkan` atau saat perintah pengguna berikutnya dijalankan.
+ * (di luar document root). Berkas TIDAK terhapus dengan sendirinya:
+ * penghapusan bergantung pada jadwal `php spark kredensial:bersihkan`
+ * (disarankan setiap 5 menit) atau saat perintah pengguna berikutnya
+ * dijalankan.
  */
 class UserResetSandi extends BaseCommand
 {
@@ -85,7 +87,7 @@ class UserResetSandi extends BaseCommand
             CLI::write('  ' . $berkasKredensial, 'green');
             CLI::write('Berkas berada di luar document root dan hanya dapat dibaca pengelola server.', 'yellow');
             CLI::write('Pindahkan kata sandi ke pengelola kata sandi, lalu hapus berkas SEGERA.', 'yellow');
-            CLI::write('Berkas dihapus otomatis setelah 15 menit atau saat perintah pengguna berikutnya dijalankan.', 'yellow');
+            CLI::write('Berkas TIDAK terhapus dengan sendirinya. Hapus segera setelah dibaca, atau pastikan jadwal kredensial:bersihkan berjalan setiap 5 menit.', 'yellow');
 
             if (DIRECTORY_SEPARATOR === '\\') {
                 CLI::write('Peringatan: izin 0600 TIDAK berlaku pada Windows (NTFS). Berkas dapat dibaca pengguna lain yang memiliki akses folder.', 'red');

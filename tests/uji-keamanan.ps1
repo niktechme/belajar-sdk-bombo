@@ -59,10 +59,21 @@ Uji-Cek 'Landing page tidak memuat "percobaan"' (-not ($landing.Html -match '(?i
 Uji-Cek 'Landing page memuat penjelasan untuk sekolah' ($landing.Html -match '(?i)Mendukung Kegiatan Belajar Mengajar')
 
 # 3. Pembatas percobaan masuk.
-$cookies = New-Object System.Net.CookieContainer
-$pesanTerakhir = ''
+# Penghitung pembatas disimpan pada cache. Cache dibersihkan lebih dahulu
+# agar hitungan dimulai dari nol dan pemeriksaan tidak bergantung pada sisa
+# pengujian sebelumnya (pembatas juga kedaluwarsa setelah satu menit).
+$akarProyek = Split-Path $PSScriptRoot -Parent
+$spark      = Join-Path $akarProyek 'spark'
 
-for ($i = 1; $i -le 11; $i++) {
+if ((Get-Command php -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath $spark)) {
+    & php $spark cache:clear 2>&1 | Out-Null
+}
+
+$cookies       = New-Object System.Net.CookieContainer
+$terdeteksi    = $false
+$percobaanKe   = 0
+
+for ($i = 1; $i -le 15; $i++) {
     $halaman = Invoke-Http 'GET' "$script:BaseUrl/login" $null $cookies
     $token   = Ambil-Token $halaman.Html
 
@@ -72,11 +83,16 @@ for ($i = 1; $i -le 11; $i++) {
         csrf_token_name = $token
     } $cookies | Out-Null
 
-    $setelah       = Invoke-Http 'GET' "$script:BaseUrl/login" $null $cookies
-    $pesanTerakhir = $setelah.Html
+    $setelah     = Invoke-Http 'GET' "$script:BaseUrl/login" $null $cookies
+    $percobaanKe = $i
+
+    if ($setelah.Html -match '(?i)Terlalu banyak percobaan') {
+        $terdeteksi = $true
+        break
+    }
 }
 
-Uji-Cek 'Pembatas percobaan masuk aktif setelah 10 kegagalan' ($pesanTerakhir -match '(?i)Terlalu banyak percobaan')
+Uji-Cek 'Pembatas percobaan masuk aktif setelah 10 kegagalan' ($terdeteksi -and $percobaanKe -ge 10) ("tidak terdeteksi setelah {0} percobaan" -f $percobaanKe)
 
 # 4. Halaman kredensial dilindungi filter admin.
 $kredensial = Invoke-Http 'GET' "$script:BaseUrl/admin/kredensial/token-uji" $null (New-Object System.Net.CookieContainer)

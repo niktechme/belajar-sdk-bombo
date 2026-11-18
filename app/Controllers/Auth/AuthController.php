@@ -40,11 +40,13 @@ class AuthController extends BaseController
         if (! $this->validate($rules)) {
             $errors = $this->validator->getErrors();
             $pesan  = $errors === [] ? 'Nama pengguna dan kata sandi wajib diisi.' : reset($errors);
+            $kolom  = $errors === [] ? 'username' : (string) array_key_first($errors);
 
             return redirect()
                 ->to(route_to('auth.login'))
                 ->withInput(['username' => (string) $this->request->getPost('username')])
-                ->with('error', $pesan);
+                ->with('error', $pesan)
+                ->with('error_field', $kolom);
         }
 
         $username = trim((string) $this->request->getPost('username'));
@@ -58,7 +60,8 @@ class AuthController extends BaseController
             return redirect()
                 ->to(route_to('auth.login'))
                 ->withInput(['username' => $username])
-                ->with('error', 'Terlalu banyak percobaan masuk. Silakan coba kembali dalam satu menit.');
+                ->with('error', 'Terlalu banyak percobaan masuk. Silakan coba kembali dalam satu menit.')
+                ->with('error_field', 'username');
         }
 
         $user = (new UsersModel())->findActiveByUsername($username);
@@ -67,7 +70,8 @@ class AuthController extends BaseController
             return redirect()
                 ->to(route_to('auth.login'))
                 ->withInput(['username' => $username])
-                ->with('error', 'Nama pengguna atau kata sandi tidak sesuai.');
+                ->with('error', 'Nama pengguna atau kata sandi tidak sesuai. Periksa kembali kata sandi Anda.')
+                ->with('error_field', 'password');
         }
 
         // Login berhasil: bersihkan pembatas percobaan agar percobaan
@@ -147,10 +151,12 @@ class AuthController extends BaseController
         if (! $this->validate($rules)) {
             $errors = $this->validator->getErrors();
             $pesan  = $errors === [] ? 'Kata sandi baru minimal 8 karakter.' : reset($errors);
+            $kolom  = $errors === [] ? 'password_baru' : (string) array_key_first($errors);
 
             return redirect()
                 ->to(route_to('auth.gantiPassword'))
-                ->with('error', $pesan);
+                ->with('error', $pesan)
+                ->with('error_field', $kolom);
         }
 
         $users = new UsersModel();
@@ -159,7 +165,8 @@ class AuthController extends BaseController
         if ($user === null || ! password_verify((string) $this->request->getPost('password_lama'), $user['password_hash'])) {
             return redirect()
                 ->to(route_to('auth.gantiPassword'))
-                ->with('error', 'Kata sandi lama tidak sesuai.');
+                ->with('error', 'Kata sandi lama tidak sesuai.')
+                ->with('error_field', 'password_lama');
         }
 
         $sandiBaru = (string) $this->request->getPost('password_baru');
@@ -168,7 +175,8 @@ class AuthController extends BaseController
         if ($kesalahan !== null) {
             return redirect()
                 ->to(route_to('auth.gantiPassword'))
-                ->with('error', $kesalahan);
+                ->with('error', $kesalahan)
+                ->with('error_field', 'password_baru');
         }
 
         $hashBaru = password_hash($sandiBaru, PASSWORD_DEFAULT);

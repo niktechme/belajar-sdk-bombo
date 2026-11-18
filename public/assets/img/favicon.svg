@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="E-Belajar SDK Bombo">
+  <rect width="64" height="64" rx="14" fill="#1e6fd9"/>
+  <path d="M32 16 10 26l22 10 18-8.18V40h4V26L32 16Z" fill="#ffffff"/>
+  <path d="M20 32.4V40c0 4.42 5.37 8 12 8s12-3.58 12-8v-7.6l-12 5.45L20 32.4Z" fill="#ffffff" opacity=".9"/>
+</svg>

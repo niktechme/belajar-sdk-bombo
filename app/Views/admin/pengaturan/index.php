@@ -119,7 +119,7 @@ Pengaturan Aplikasi
                                         <img src="<?= base_url($logo) ?>" alt="Logo sekolah" class="img-fluid"
                                              style="max-height: 160px;">
                                     <?php else : ?>
-                                        <span class="text-muted"><i class="fas fa-image fa-3x d-block mb-2"></i>Belum ada logo</span>
+                                        <span class="text-muted"><i class="fas fa-image fa-3x d-block mb-2"></i>Belum ada logo resmi</span>
                                     <?php endif; ?>
                                 </div>
                                 <div class="custom-file">
@@ -127,7 +127,11 @@ Pengaturan Aplikasi
                                            accept="image/jpeg,image/png,image/webp">
                                     <label class="custom-file-label" for="logo">Pilih berkas...</label>
                                 </div>
-                                <small class="form-text text-muted">JPG, PNG, atau WEBP maksimal 2 MB.</small>
+                                <small class="form-text text-muted">
+                                    JPG, PNG, atau WEBP maksimal 2 MB. Unggah logo resmi sekolah di sini;
+                                    logo dipakai pada landing page, halaman masuk, dan favicon. Selama belum
+                                    diunggah, halaman publik memakai ikon sementara.
+                                </small>
 
                                 <?php if ($logo !== '') : ?>
                                     <div class="form-check mt-2">

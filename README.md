@@ -3,9 +3,8 @@
 Aplikasi Pembelajaran Berbasis Teknologi Digital untuk Meningkatkan Kualitas
 Pembelajaran pada **SD Katolik Bombo** (Sumba Barat Daya, NTT).
 
-Judul skripsi: *Pengembangan Aplikasi Pembelajaran Berbasis Teknologi Digital untuk
-Meningkatkan Kualitas Pembelajaran pada Sekolah Dasar Katolik Bombo*
-(R&D model **ADDIE**; produk ini merupakan hasil tahap **Development**).
+Aplikasi ini dipakai oleh guru, siswa, dan pengelola sekolah untuk menyiapkan
+materi, melaksanakan latihan, serta memantau perkembangan belajar.
 
 ---
 
@@ -88,7 +87,7 @@ php spark user:buat-admin
 
 Seluruh baris yang dibuat `DemoSeeder` ditandai `is_demo = 1`. Perintah berikut
 hanya menghapus baris bertanda tersebut, sehingga data asli (hasil impor
-guru/siswa dan data penelitian) tidak pernah tersentuh:
+guru/siswa dan data asli) tidak pernah tersentuh:
 
 ```bash
 php spark demo:bersihkan --dry-run   # pratinjau jumlah baris, tanpa menghapus
@@ -287,7 +286,7 @@ tetap konsisten walaupun data kuis berubah.
 ## Pengujian Otomatis
 
 Skrip uji otomatis berada pada folder `tests/` dan dapat dijalankan ulang dengan satu
-perintah. Hasilnya dapat dipakai sebagai bukti pengujian pada Bab IV.
+perintah. Hasilnya dapat dipakai sebagai bukti pengujian.
 
 Sebelum menjalankan pertama kali, salin contoh konfigurasi uji. Berkas
 `.env.testing` tidak disimpan di repositori karena dapat berisi kredensial
@@ -325,8 +324,30 @@ serta total) di akhir proses.
 | `tests/uji-fase7.ps1` | 7 | Uji HTTP: pengelolaan angket/aspek/butir admin, perubahan status, pengisian penilai, pengisian ganda, rekap, ekspor Excel/PDF, dan pembatasan peran |
 | `tests/uji-model-fase8.php` | 8 | Uji model/service: ringkasan dasbor, grafik aktivitas, distribusi nilai, komposisi pengguna, ringkasan kelayakan, aktivitas terbaru, informasi sistem, pembuatan/pengunduhan/penghapusan cadangan, penolakan path traversal, aturan nilai, dan kategori kelayakan |
 | `tests/uji-fase8.ps1` | 8 | Uji HTTP: dasbor akhir, menu Sistem, profil sekolah dan logo, aturan nilai serta kata sandi, CRUD kategori kelayakan, pembuatan/unduhan/penghapusan cadangan SQL, dan pembatasan peran |
+| `tests/uji-publik.php` | C | Landing dan halaman masuk: identitas dari Pengaturan, kontak kondisional, meta/OG/favicon, CSS/JS ringan, serta gerbang sitemap |
+| `tests/uji-kredensial-bersihkan.php` | C | Perintah `kredensial:bersihkan`: hanya `.txt` kedaluwarsa yang dihapus, mode `--uji` tidak menghapus |
+| `tests/uji-override-migrasi.php` | C | Override kredensial migrasi: `.env` sementara terbukti dipakai, `env VAR=...` terbukti diabaikan, `.env` dipulihkan dan hash diperiksa |
+| `tests/uji-browser.php` | C | Peramban headless: DataTables benar-benar terinisialisasi, toggle kata sandi, tombol Masuk nonaktif dan berubah menjadi "Memproses...", fokus ke kolom galat |
 
 Rincian skrip tersedia pada `tests/README.md`.
+
+## Halaman Publik dan Pemeliharaan
+
+- **Landing page** dan **halaman masuk** memakai `public/assets/css/publik.css`
+  dan `public/assets/js/publik.js` tanpa AdminLTE, Bootstrap, jQuery, atau
+  FontAwesome. Identitas sekolah dibaca dari menu **Pengaturan**.
+- **Logo resmi** dipakai setelah diunggah melalui Pengaturan. Selama belum ada,
+  halaman publik memakai ikon sementara.
+- **Sitemap** hanya aktif setelah `app.baseURL` bukan placeholder
+  (`localhost`, `127.0.0.1`, `example.`, `<...>`).
+- **Kredensial sementara** dibersihkan dengan
+  `php spark kredensial:bersihkan` (jadwalkan setiap 5 menit). Berkas tidak
+  terhapus otomatis tanpa jadwal.
+- **Cadangan produksi**: `tools/backup-produksi.sh` (Linux/cron) dan
+  `tools/backup-produksi.ps1` (Windows/Penjadwal Tugas). Skrip `.ps1` sudah
+  diuji pada basis data uji; skrip `.sh` belum diuji pada mesin Windows.
+
+Panduan lengkap: `docs/panduan-produksi.md` dan `CHECKLIST_DEPLOY.md`.
 
 ## Menjalankan di XAMPP/Laragon
 
@@ -347,4 +368,4 @@ Rincian skrip tersedia pada `tests/README.md`.
 
 ## Lisensi
 
-Dibuat untuk keperluan skripsi S1 Teknik Informatika.
+Dikembangkan untuk SD Katolik Bombo.

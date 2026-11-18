@@ -4,90 +4,57 @@
  *
  * @var string $pageTitle
  */
+
+$fokusGalat = (string) (session()->getFlashdata('error_field') ?? '');
+$kelasGalat = static fn (string $kolom): string => $fokusGalat === $kolom ? ' is-galat' : '';
+
+$kolomSandi = [
+    'password_lama'       => ['label' => 'Kata Sandi Lama', 'petunjuk' => 'Masukkan kata sandi lama', 'autocomplete' => 'current-password'],
+    'password_baru'       => ['label' => 'Kata Sandi Baru', 'petunjuk' => 'Minimal 8 karakter, memuat huruf dan angka', 'autocomplete' => 'new-password'],
+    'password_konfirmasi' => ['label' => 'Konfirmasi Kata Sandi', 'petunjuk' => 'Ulangi kata sandi baru', 'autocomplete' => 'new-password'],
+];
 ?>
 <?= $this->extend('layouts/auth') ?>
 
 <?= $this->section('content') ?>
-<h2 class="h5 text-center mb-1">Ganti Kata Sandi</h2>
-<p class="text-center text-muted small mb-4">
+<h1>Ganti Kata Sandi</h1>
+<p class="auth-petunjuk">
     Demi keamanan, kata sandi Anda harus diganti sebelum dapat menggunakan aplikasi.
 </p>
 
-<form action="<?= route_to('auth.gantiPassword.submit') ?>" method="post">
+<form action="<?= route_to('auth.gantiPassword.submit') ?>" method="post"
+      data-fokus-error="<?= esc($fokusGalat, 'attr') ?>">
     <?= csrf_field() ?>
 
-    <div class="form-group">
-        <label for="password_lama">Kata Sandi Lama</label>
-        <div class="input-group input-group-sandi">
-            <div class="input-group-prepend">
-                <span class="input-group-text"><i class="fas fa-lock"></i></span>
-            </div>
-            <input type="password" class="form-control" id="password_lama" name="password_lama"
-                   placeholder="Masukkan kata sandi lama" autocomplete="current-password"
-                   maxlength="255" required>
-            <div class="input-group-append">
-                <button type="button" class="btn btn-outline-secondary toggle-sandi"
-                        data-toggle-sandi data-target="password_lama"
+    <?php foreach ($kolomSandi as $id => $data) : ?>
+        <div class="kolom">
+            <label for="<?= esc($id, 'attr') ?>"><?= esc($data['label']) ?></label>
+            <div class="kolom-sandi">
+                <input type="password" class="kendali<?= $kelasGalat($id) ?>" id="<?= esc($id, 'attr') ?>"
+                       name="<?= esc($id, 'attr') ?>"
+                       placeholder="<?= esc($data['petunjuk'], 'attr') ?>"
+                       autocomplete="<?= esc($data['autocomplete'], 'attr') ?>"
+                       maxlength="255" required
+                       <?= $fokusGalat === $id ? 'aria-invalid="true" aria-describedby="pesan-error"' : '' ?>>
+                <button type="button" class="tombol-sandi"
+                        data-toggle-sandi data-target="<?= esc($id, 'attr') ?>"
                         aria-label="Tampilkan kata sandi" aria-pressed="false"
                         title="Tampilkan kata sandi">
-                    <i class="fas fa-eye" aria-hidden="true"></i>
+                    <svg class="mata-buka" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                        <circle cx="12" cy="12" r="2.7" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                    </svg>
+                    <svg class="mata-tutup" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M3.5 3.5 20.5 20.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                        <path d="M9.8 6.9A10.6 10.6 0 0 1 12 6.5c6 0 9.5 5.5 9.5 5.5a16 16 0 0 1-3.2 3.6M6 8.6A16.4 16.4 0 0 0 2.5 12S6 17.5 12 17.5a10 10 0 0 0 3.4-.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    </svg>
                 </button>
             </div>
         </div>
-    </div>
+    <?php endforeach; ?>
 
-    <div class="form-group">
-        <label for="password_baru">Kata Sandi Baru</label>
-        <div class="input-group input-group-sandi">
-            <div class="input-group-prepend">
-                <span class="input-group-text"><i class="fas fa-key"></i></span>
-            </div>
-            <input type="password" class="form-control" id="password_baru" name="password_baru"
-                   placeholder="Minimal 8 karakter" autocomplete="new-password"
-                   maxlength="255" required minlength="8">
-            <div class="input-group-append">
-                <button type="button" class="btn btn-outline-secondary toggle-sandi"
-                        data-toggle-sandi data-target="password_baru"
-                        aria-label="Tampilkan kata sandi" aria-pressed="false"
-                        title="Tampilkan kata sandi">
-                    <i class="fas fa-eye" aria-hidden="true"></i>
-                </button>
-            </div>
-        </div>
-        <small class="form-text text-muted">
-            Minimal 8 karakter. Untuk staf: wajib memuat huruf dan angka serta tidak boleh kata sandi umum.
-        </small>
-    </div>
-
-    <div class="form-group">
-        <label for="password_konfirmasi">Ulangi Kata Sandi Baru</label>
-        <div class="input-group input-group-sandi">
-            <div class="input-group-prepend">
-                <span class="input-group-text"><i class="fas fa-check"></i></span>
-            </div>
-            <input type="password" class="form-control" id="password_konfirmasi" name="password_konfirmasi"
-                   placeholder="Ulangi kata sandi baru" autocomplete="new-password"
-                   maxlength="255" required minlength="8">
-            <div class="input-group-append">
-                <button type="button" class="btn btn-outline-secondary toggle-sandi"
-                        data-toggle-sandi data-target="password_konfirmasi"
-                        aria-label="Tampilkan kata sandi" aria-pressed="false"
-                        title="Tampilkan kata sandi">
-                    <i class="fas fa-eye" aria-hidden="true"></i>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <button type="submit" class="btn btn-primary btn-block btn-lg">
-        <i class="fas fa-key mr-1"></i> Simpan Kata Sandi Baru
-    </button>
-</form>
-
-<form action="<?= route_to('auth.logout') ?>" method="post" class="mt-2">
-    <?= csrf_field() ?>
-    <button type="submit" class="btn btn-link btn-block text-secondary">
-        <i class="fas fa-sign-out-alt mr-1"></i> Keluar tanpa mengganti kata sandi
+    <button type="submit" class="tombol tombol-utama tombol-blok tombol-besar" data-tombol-masuk>
+        <span class="teks-tombol">Simpan Kata Sandi Baru</span>
     </button>
 </form>
 <?= $this->endSection() ?>

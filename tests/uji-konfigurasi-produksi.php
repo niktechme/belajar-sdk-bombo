@@ -131,14 +131,55 @@ cek('Contoh .env.testing tanpa kunci nyata', ! preg_match('/^encryption\.key\s*=
 cek('README menjelaskan cara menyalin .env.testing.example', str_contains(baca($akar . '/README.md'), 'Copy-Item .env.testing.example .env.testing'));
 
 $authLayout = baca($akar . '/app/Views/layouts/auth.php');
-$posisiJquery = strpos($authLayout, 'plugins/jquery/jquery.min.js');
-$posisiAppJs  = strpos($authLayout, 'assets/js/app.js');
-$posisiScript = strpos($authLayout, "renderSection('scripts')");
+$publikLayout = baca($akar . '/app/Views/layouts/public.php');
+
 cek(
-    'Layout auth memuat jQuery sebelum app.js sebelum scripts',
-    $posisiJquery !== false && $posisiAppJs !== false && $posisiScript !== false
-    && $posisiJquery < $posisiAppJs && $posisiAppJs < $posisiScript
+    'Layout auth memakai CSS publik ringan',
+    str_contains($authLayout, 'assets/css/publik.css')
+    && ! str_contains($authLayout, 'adminlte')
+    && ! str_contains($authLayout, 'fontawesome')
 );
+cek(
+    'Layout auth memuat publik.js dengan defer',
+    str_contains($authLayout, 'assets/js/publik.js') && str_contains($authLayout, 'defer')
+);
+cek(
+    'Layout auth tidak memuat jQuery, Bootstrap, atau SweetAlert',
+    ! str_contains($authLayout, 'jquery')
+    && ! str_contains($authLayout, 'bootstrap')
+    && ! str_contains($authLayout, 'sweetalert')
+);
+cek(
+    'Layout publik memakai CSS dan JS ringan',
+    str_contains($publikLayout, 'assets/css/publik.css')
+    && str_contains($publikLayout, 'assets/js/publik.js')
+    && str_contains($publikLayout, 'defer')
+);
+cek(
+    'Layout publik tidak memuat AdminLTE/FontAwesome',
+    ! str_contains($publikLayout, 'adminlte') && ! str_contains($publikLayout, 'fontawesome')
+);
+cek(
+    'Partial meta memuat Open Graph dan theme-color',
+    str_contains(baca($akar . '/app/Views/components/meta.php'), 'og:title')
+    && str_contains(baca($akar . '/app/Views/components/meta.php'), 'theme-color')
+);
+cek('Favicon SVG tersedia', is_file($akar . '/public/assets/img/favicon.svg'));
+
+// Sitemap bergantung pada app.baseURL.
+$alamatFinal = \App\Libraries\AlamatPublik::baseUrlFinal();
+
+if ($alamatFinal) {
+    cek('robots.txt memuat baris Sitemap aktif', preg_match('/^Sitemap:\s*https?:\/\//m', $robots) === 1);
+} else {
+    cek(
+        'robots.txt tidak memuat baris Sitemap aktif selama baseURL placeholder',
+        preg_match('/^Sitemap:\s*/m', $robots) !== 1
+    );
+}
+
+cek('Controller sitemap tersedia', is_file($akar . '/app/Controllers/SitemapController.php'));
+cek('Pustaka alamat publik tersedia', is_file($akar . '/app/Libraries/AlamatPublik.php'));
 
 cek('Layanan kredensial memiliki pembersih berkas kedaluwarsa', str_contains(baca($akar . '/app/Services/KredensialService.php'), 'bersihkanBerkasKedaluwarsa'));
 cek('log:bersihkan memanggil pembersih kredensial', str_contains(baca($akar . '/app/Commands/LogBersihkan.php'), 'bersihkanBerkasKedaluwarsa'));
@@ -148,6 +189,35 @@ cek('user:buat-admin memanggil pembersih kredensial', str_contains(baca($akar . 
 $teksTerlarang = baca($akar . '/tests/uji-teks-terlarang.php');
 cek('Pengecualian KebijakanSandiService dibatasi per berkas', str_contains($teksTerlarang, "'app/Services/KebijakanSandiService.php'"));
 cek('Pengecualian KebijakanSandiService memiliki alasan tertulis', str_contains($teksTerlarang, 'daftar kata sandi yang') && str_contains($teksTerlarang, 'DITOLAK'));
+
+// 8. Perbaikan Kelompok B dan C.
+$perintahKredensial = baca($akar . '/app/Commands/KredensialBersihkan.php');
+cek('Perintah kredensial:bersihkan tersedia', is_file($akar . '/app/Commands/KredensialBersihkan.php'));
+cek('kredensial:bersihkan memakai pembersih layanan', str_contains($perintahKredensial, 'bersihkanBerkasKedaluwarsa'));
+cek('kredensial:bersihkan menyebut batas 15 menit', str_contains($perintahKredensial, '15 menit'));
+
+$panduan = baca($akar . '/docs/panduan-produksi.md');
+cek('Panduan menyebut hak SELECT/LOCK TABLES/SHOW VIEW/TRIGGER/EVENT', str_contains($panduan, 'SELECT') && str_contains($panduan, 'LOCK TABLES') && str_contains($panduan, 'SHOW VIEW') && str_contains($panduan, 'TRIGGER') && str_contains($panduan, 'EVENT'));
+cek('Panduan menyebut --no-tablespaces', str_contains($panduan, '--no-tablespaces'));
+cek('Panduan menyebut jadwal kredensial setiap 5 menit', str_contains($panduan, 'kredensial:bersihkan') && str_contains($panduan, '5 menit'));
+cek('Panduan menyebut schtasks', str_contains($panduan, 'schtasks'));
+cek('Panduan tidak menyatakan kredensial dihapus otomatis', ! str_contains($panduan, 'dihapus otomatis'));
+cek('Panduan menyebut cara override migrasi yang terbukti', str_contains($panduan, 'Copy-Item .env .env.sebelum-migrasi') && str_contains($panduan, 'uji-override-migrasi.php'));
+
+$backupSh   = baca($akar . '/tools/backup-produksi.sh');
+$backupPs1  = baca($akar . '/tools/backup-produksi.ps1');
+cek('backup-produksi.sh memakai --no-tablespaces', str_contains($backupSh, '--no-tablespaces'));
+cek('backup-produksi.ps1 tersedia', is_file($akar . '/tools/backup-produksi.ps1'));
+cek('backup-produksi.ps1 memakai --no-tablespaces', str_contains($backupPs1, '--no-tablespaces'));
+cek('backup-produksi.ps1 memakai mysqldump', str_contains($backupPs1, 'mysqldump'));
+cek('backup-produksi.ps1 memiliki retensi 14 hari', str_contains($backupPs1, '$RetensiHari = 14'));
+cek('backup-produksi.ps1 memeriksa folder di luar document root', str_contains($backupPs1, 'document root'));
+
+cek('Halaman uji perilaku login tersedia', is_file($akar . '/app/Views/uji_login_perilaku.php'));
+cek('JavaScript publik tersedia', is_file($akar . '/public/assets/js/publik.js'));
+cek('CSS publik tersedia', is_file($akar . '/public/assets/css/publik.css'));
+cek('Helper pengaturan tersedia', is_file($akar . '/app/Helpers/pengaturan_helper.php'));
+cek('Seeder pengaturan memuat NPSN Dapodik', str_contains(baca($akar . '/app/Database/Seeds/PengaturanSeeder.php'), '50304281'));
 
 echo PHP_EOL . 'Total pemeriksaan: ' . $jumlahCek . ', gagal: ' . $jumlahGagal . PHP_EOL;
 

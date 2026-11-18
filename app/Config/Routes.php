@@ -11,12 +11,20 @@ use CodeIgniter\Router\RouteCollection;
 //---------------------------------------------------------------------
 $routes->get('/', 'HomeController::index', ['as' => 'home']);
 
+// Sitemap hanya didaftarkan setelah app.baseURL menunjuk alamat sekolah
+// yang sebenarnya. Selama masih placeholder (localhost/127.0.0.1/<...>),
+// rute ini tidak tersedia sehingga tidak ada sitemap berisi alamat uji.
+if (\App\Libraries\AlamatPublik::baseUrlFinal()) {
+    $routes->get('sitemap.xml', 'SitemapController::index', ['as' => 'sitemap']);
+}
+
 // Halaman pemeriksaan tampilan (khusus lingkungan pengembangan dan
 // pengujian) dipakai oleh pengujian otomatis berbasis peramban
 // (tests/uji-browser.php). Rute ini tidak pernah tersedia di produksi.
 if (in_array(ENVIRONMENT, ['development', 'testing'], true)) {
     $routes->get('uji-halaman', 'HomeController::ujiHalaman', ['as' => 'uji.halaman']);
     $routes->get('uji-toggle-sandi', 'HomeController::ujiToggleSandi', ['as' => 'uji.toggleSandi']);
+    $routes->get('uji-login-perilaku', 'HomeController::ujiLoginPerilaku', ['as' => 'uji.loginPerilaku']);
     $routes->get('uji-lingkungan', 'HomeController::ujiLingkungan', ['as' => 'uji.lingkungan']);
 }
 

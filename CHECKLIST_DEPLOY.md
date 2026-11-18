@@ -13,8 +13,11 @@ final, bukan server pengembangan PHP bawaan.
       `CI_DEBUG = false`.
 - [ ] HTTPS aktif **atau** `app.forceGlobalSecureRequests = false` dan
       `cookie.secure = false` bila HTTPS belum aktif.
-- [ ] `php spark migrate --all` dijalankan dengan user migrasi, lalu
-      `.env` dikembalikan ke user aplikasi.
+- [ ] `.env` dicadangkan (`Copy-Item .env .env.sebelum-migrasi`), kredensial
+      migrasi diubah sementara, lalu `php spark migrate --all`; setelah
+      selesai `.env` dikembalikan dan hash SHA-256-nya diperiksa.
+      **Jangan** memakai `env 'database.default.username=...' php spark
+      migrate` — cara itu tidak terbukti dan diabaikan oleh CodeIgniter.
 - [ ] `php spark db:seed ProduksiSeeder` dan `php spark user:buat-admin`
       sudah dijalankan.
 - [ ] Folder `writable/` dapat ditulis oleh user web server.
@@ -107,8 +110,23 @@ powershell -ExecutionPolicy Bypass -File tools\uji-deploy.ps1 `
       `SameSite`; pada HTTPS juga `Secure`.
 - [ ] Pastikan `writable/kredensial/` tidak berisi berkas `.txt` setelah
       penggunaan `user:reset-sandi`.
+- [ ] Pastikan jadwal `php spark kredensial:bersihkan` berjalan setiap
+      5 menit (cron `*/5` atau `schtasks /SC MINUTE /MO 5`). Berkas
+      **tidak** terhapus otomatis tanpa jadwal ini.
 - [ ] Jalankan `php spark log:bersihkan --hari=14` dan pastikan log lama
-      serta kredensial kedaluwarsa terhapus.
+      terhapus.
+- [ ] Landing page menampilkan identitas sekolah dari menu Pengaturan,
+      memuat tombol **Masuk**, dan tahun footer sesuai tahun berjalan.
+- [ ] Landing bebas istilah akademik dan teks pengisi.
+- [ ] Judul halaman berpola `Halaman | E-Belajar SDK Bombo`; meta
+      description, Open Graph, favicon, `lang="id"`, dan `theme-color`
+      tersedia.
+- [ ] Selama `app.baseURL` masih placeholder, `/sitemap.xml` menghasilkan
+      404 dan tidak ada baris `Sitemap:` aktif di `robots.txt`. Setelah
+      domain final diisi, keduanya diaktifkan dan diperiksa ulang.
+- [ ] Halaman masuk memakai CSS/JS ringan (tanpa AdminLTE/jQuery),
+      tombol **Masuk** nonaktif dan berubah menjadi **Memproses...** saat
+      formulir dikirim.
 
 ## 5. Bila ada yang gagal
 
@@ -127,9 +145,15 @@ powershell -ExecutionPolicy Bypass -File tools\uji-deploy.ps1 `
 
 - [ ] Hapus `public/uploads/uji-deploy-probe.php` dan `.txt`.
 - [ ] Pastikan tidak ada berkas uji atau dump di document root.
-- [ ] Pastikan cadangan harian 02.00 berjalan (retensi 14 hari) dan
-      pemulihan sudah diuji ke basis data uji.
-- [ ] Simpan hasil keluaran `uji-deploy` bersama bukti pengujian.
+- [ ] Pastikan cadangan harian 02.00 berjalan (Linux: cron; Windows:
+      `tools\backup-produksi.ps1` + `schtasks`) dan retensi 14 hari
+      bekerja. Skrip `.sh` wajib diuji dulu di server Linux.
+- [ ] Pastikan pemulihan cadangan sudah diuji ke basis data uji
+      (bukan basis data aplikasi) dan jumlah tabelnya sama.
+- [ ] Pastikan jadwal `kredensial:bersihkan` setiap 5 menit terpasang dan
+      menghasilkan keluaran tanpa galat.
+- [ ] Simpan hasil keluaran `uji-deploy` dan `tests\run-tests.ps1` bersama
+      bukti pengujian.
 
 Tanggal uji: ____________________
 

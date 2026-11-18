@@ -67,13 +67,14 @@ function ambilDom(string $browser, string $url, string $profil): ?string
 }
 
 /**
- * Mengambil nilai hasil dari teks #hasilToggle (format nama=true/false).
+ * Mengambil nilai hasil dari teks #hasilToggle atau #hasilLogin
+ * (format nama=true/false).
  */
-function nilaiHasil(string $dom, string $kunci): ?string
+function nilaiHasil(string $dom, string $kunci, string $id = 'hasilToggle'): ?string
 {
-    // Ambil hanya isi #hasilToggle agar karakter ">" atau "<" di sekitarnya
+    // Ambil hanya isi elemen hasil agar karakter ">" atau "<" di sekitarnya
     // tidak mengganggu batas awal/akhir teks.
-    if (preg_match('/<div id="hasilToggle">([^<]*)<\/div>/', $dom, $kotak) !== 1) {
+    if (preg_match('/<div id="' . preg_quote($id, '/') . '">([^<]*)<\/div>/', $dom, $kotak) !== 1) {
         return null;
     }
 
@@ -128,6 +129,24 @@ $galatJs = preg_match('/<div id="debugError">([^<]*)<\/div>/', $dom, $cocok) ===
 cek('Tidak ada galat JavaScript pada halaman uji', $galatJs === '', $galatJs);
 
 cek('Tabel uji ditemukan pada DOM', strpos($dom, 'tableUji') !== false);
+
+// DataTables wajib benar-benar terinisialisasi: tabel harus berada di dalam
+// pembungkus DataTables (.dataTables_wrapper pada DataTables 1.x atau
+// .dt-container pada DataTables 2.x). Kehadiran <table> saja tidak cukup,
+// karena tabel biasa juga memuat id yang sama.
+$pembungkusDt = preg_match('/class="[^"]*(?:dataTables_wrapper|dt-container)[^"]*"/', $dom) === 1;
+$tabelDt      = preg_match('/<table[^>]*id="tableUji"[^>]*class="[^"]*dataTable/', $dom) === 1;
+
+cek(
+    'Tabel uji terinisialisasi DataTables (pembungkus ditemukan)',
+    $pembungkusDt,
+    $pembungkusDt ? '' : 'tidak ada .dataTables_wrapper/.dt-container pada DOM'
+);
+cek(
+    'Tabel uji memiliki kelas dataTable',
+    $tabelDt,
+    $tabelDt ? '' : 'tabel #tableUji tidak memiliki kelas dataTable'
+);
 cek('Elemen overlay proses ditemukan pada layout', strpos($dom, 'overlay-proses') !== false);
 
 if (preg_match('/<div id="fontStatus">([^<]*)<\/div>/', $dom, $cocok) === 1) {
@@ -160,15 +179,15 @@ if ($domToggle === null) {
 } else {
     $daftarCek = [
         'siap'                => 'Halaman masuk di iframe siap diperiksa',
-        'jquery'              => 'jQuery termuat sebelum handler dipakai',
-        'appjs'               => 'public/assets/js/app.js termuat (eBelajar tersedia)',
+        'publikjs'            => 'public/assets/js/publik.js termuat (eBelajarPublik tersedia)',
+        'tanpa_jquery'        => 'Halaman masuk tidak memuat jQuery',
         'awal_tipe'           => 'Kata sandi awalnya bertipe password',
         'awal_pressed'         => 'aria-pressed awalnya false',
         'awal_label'           => 'aria-label awalnya "Tampilkan kata sandi"',
         'klik1_tipe'           => 'Klik pertama mengubah type menjadi text',
         'klik1_pressed'        => 'Klik pertama mengubah aria-pressed menjadi true',
         'klik1_label'          => 'Klik pertama mengubah aria-label menjadi "Sembunyikan kata sandi"',
-        'klik1_ikon'           => 'Klik pertama mengganti ikon menjadi fa-eye-slash',
+        'klik1_ikon'           => 'Klik pertama menampilkan ikon mata tertutup',
         'klik2_tipe'           => 'Klik kedua mengembalikan type menjadi password',
         'klik2_pressed'        => 'Klik kedua mengembalikan aria-pressed menjadi false',
         'klik2_label'          => 'Klik kedua mengembalikan aria-label "Tampilkan kata sandi"',
@@ -196,6 +215,44 @@ if ($domToggle === null) {
 
 @rmdir($profil . '-umum');
 @rmdir($profil . '-toggle');
+
+// 4. Perilaku tombol masuk pada halaman login.
+$domLogin = ambilDom($browser, $baseUrl . '/uji-login-perilaku', $profil . '-login');
+
+if ($domLogin === null) {
+    cek('Peramban headless dapat membuka halaman uji perilaku login', false);
+} else {
+    $daftarLogin = [
+        'siap'                  => 'Halaman perilaku login siap diperiksa',
+        'publikjs'              => 'eBelajarPublik tersedia pada halaman masuk',
+        'tanpa_jquery'          => 'Halaman masuk bebas jQuery',
+        'tinggi_tombol'         => 'Tombol Masuk minimal 44 piksel',
+        'tinggi_pengguna'       => 'Kolom nama pengguna minimal 44 piksel',
+        'tinggi_sandi'          => 'Kolom kata sandi minimal 44 piksel',
+        'tinggi_toggle'         => 'Tombol tampil sandi minimal 44 piksel',
+        'tombol_nonaktif'       => 'Tombol Masuk nonaktif saat dikirim',
+        'teks_proses'           => 'Tombol berubah menjadi "Memproses..."',
+        'aria_busy'             => 'Tombol menandai aria-busy saat proses',
+        'data_proses'           => 'Formulir menandai proses berjalan',
+        'kirim_kedua_dibatalkan' => 'Pengiriman kedua dibatalkan (klik ganda dicegah)',
+        'pulih_aktif'           => 'Tombol aktif kembali setelah pageshow',
+        'pulih_teks'            => 'Teks tombol pulih setelah pageshow',
+        'pulih_atribut'         => 'Penanda proses dibersihkan setelah pageshow',
+        'fokus_galat'           => 'Fokus berpindah ke kolom yang bermasalah',
+        'aria_invalid'          => 'Kolom bermasalah ditandai aria-invalid',
+        'sandi_tampil'          => 'Tombol menampilkan kata sandi',
+        'sandi_tersembunyi'     => 'Tombol menyembunyikan kata sandi kembali',
+    ];
+
+    foreach ($daftarLogin as $kunci => $nama) {
+        $nilai = nilaiHasil($domLogin, $kunci, 'hasilLogin');
+        $nilaiGagal = nilaiHasil($domLogin, $kunci . '_nilai', 'hasilLogin') ?? 'tidak ada';
+
+        cek($nama, $nilai === 'true', 'nilai=' . ($nilai ?? 'tidak ada') . ', ' . $nilaiGagal);
+    }
+}
+
+@rmdir($profil . '-login');
 
 if ($jumlahGagal > 0) {
     echo PHP_EOL . 'UJI TAMPILAN GAGAL: ' . $jumlahGagal . ' pemeriksaan gagal.' . PHP_EOL;

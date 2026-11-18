@@ -28,7 +28,7 @@ abstract class BaseController extends Controller
      *
      * @var list<string>
      */
-    protected $helpers = ['url', 'form', 'file', 'text', 'array', 'date'];
+    protected $helpers = ['url', 'form', 'file', 'text', 'array', 'date', 'pengaturan'];
 
     /**
      * Inisialisasi controller.

@@ -6,6 +6,10 @@
  * (`app/`) maupun berkas publik (`public/`). Kredensial demo hanya boleh
  * berada pada seeder demo dan direktori `tests/`.
  *
+ * Hasil dilaporkan sebagai SATU pemeriksaan per kata terlarang, bukan per
+ * berkas, agar jumlah pemeriksaan tidak menggelembung mengikuti jumlah
+ * berkas. Jumlah berkas yang dipindai dicetak terpisah.
+ *
  * Pengecualian yang disengaja dan dibatasi per berkas:
  * - `app/Database/Seeds/DemoSeeder.php`, `DemoAdminSeeder.php`,
  *   `GuruSiswaSeeder.php`: seeder data demo (hanya berjalan di luar
@@ -95,9 +99,8 @@ function kumpulkanBerkas(string $folder, array $ekstensi): array
     return $hasil;
 }
 
-$jumlahCek   = 0;
-$jumlahGagal = 0;
-$pelanggaran = [];
+// Kumpulkan dan baca seluruh berkas sekali saja.
+$isiBerkas = [];
 
 foreach ($folder as $akarFolder) {
     foreach (kumpulkanBerkas($akarFolder, $ekstensiTeks) as $berkas) {
@@ -113,34 +116,56 @@ foreach ($folder as $akarFolder) {
             continue;
         }
 
-        $jumlahCek++;
-
-        foreach ($kataTerlarang as $kata) {
-            $posisi = stripos($isi, $kata);
-
-            if ($posisi === false) {
-                continue;
-            }
-
-            $sebelum = substr($isi, 0, $posisi);
-            $baris   = substr_count($sebelum, "\n") + 1;
-
-            $pelanggaran[] = "{$relatif}:{$baris} memuat \"{$kata}\"";
-        }
+        $isiBerkas[$relatif] = $isi;
     }
 }
 
-if ($pelanggaran !== []) {
-    $jumlahGagal = count($pelanggaran);
+$jumlahBerkas = count($isiBerkas);
+$jumlahCek    = 0;
+$jumlahGagal  = 0;
+$kataGagal    = [];
 
-    echo "UJI TEKS TERLARANG GAGAL:\n";
+foreach ($kataTerlarang as $kata) {
+    $jumlahCek++;
+    $pelanggaran = [];
 
-    foreach ($pelanggaran as $item) {
-        echo "  - {$item}\n";
+    foreach ($isiBerkas as $relatif => $isi) {
+        if (preg_match_all('/' . preg_quote($kata, '/') . '/i', $isi, $cocok, PREG_OFFSET_CAPTURE) === 0) {
+            continue;
+        }
+
+        foreach ($cocok[0] as $temuan) {
+            $baris = substr_count(substr($isi, 0, (int) $temuan[1]), "\n") + 1;
+
+            $pelanggaran[] = "{$relatif}:{$baris}";
+        }
     }
-} else {
-    echo "Uji teks terlarang lulus: {$jumlahCek} berkas diperiksa, tidak ada kredensial demo.\n";
-    echo 'Pengecualian: ' . implode(', ', $pengecualian) . "\n";
+
+    if ($pelanggaran === []) {
+        echo "[OK  ] Kata terlarang \"{$kata}\" tidak ditemukan\n";
+
+        continue;
+    }
+
+    $jumlahGagal++;
+    $kataGagal[$kata] = $pelanggaran;
+    echo "[GAGAL] Kata terlarang \"{$kata}\" ditemukan pada "
+        . count($pelanggaran) . " lokasi\n";
+}
+
+echo PHP_EOL . 'Berkas dipindai: ' . $jumlahBerkas . PHP_EOL;
+echo 'Pengecualian: ' . implode(', ', $pengecualian) . PHP_EOL;
+
+if ($kataGagal !== []) {
+    echo PHP_EOL . 'RINCIAN PELANGGARAN:' . PHP_EOL;
+
+    foreach ($kataGagal as $kata => $daftar) {
+        echo "- {$kata}:" . PHP_EOL;
+
+        foreach ($daftar as $lokasi) {
+            echo "    {$lokasi}" . PHP_EOL;
+        }
+    }
 }
 
 echo PHP_EOL . 'Total pemeriksaan: ' . $jumlahCek . ', gagal: ' . $jumlahGagal . PHP_EOL;

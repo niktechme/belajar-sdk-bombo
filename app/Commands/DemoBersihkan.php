@@ -10,7 +10,7 @@ use CodeIgniter\CLI\CLI;
  *
  * Menghapus **hanya data contoh (demo)**. Setiap baris data demo
  * ditandai dengan kolom `is_demo = 1` saat dibuat oleh `DemoSeeder`.
- * Data asli (hasil impor guru/siswa, data penelitian, dan data
+ * Data asli (hasil impor guru/siswa dan data
  * yang masuk melalui antarmuka aplikasi) memiliki `is_demo = 0`
  * sehingga tidak pernah ikut terhapus.
  *
@@ -142,7 +142,7 @@ class DemoBersihkan extends BaseCommand
         }
 
         CLI::write(sprintf('Total %d baris data demo dihapus.', $terhapus), 'green');
-        CLI::write('Data asli (impor guru/siswa, data penelitian, dan data yang masuk lewat aplikasi) tetap utuh.', 'green');
+        CLI::write('Data asli (impor guru/siswa dan data yang masuk lewat aplikasi) tetap utuh.', 'green');
 
         return 0;
     }

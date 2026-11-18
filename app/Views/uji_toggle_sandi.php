@@ -6,9 +6,9 @@
  * (lihat app/Config/Routes.php). Halaman masuk dimuat di dalam iframe
  * dengan asal yang sama, lalu skrip di halaman induk:
  *
- * 1. Memastikan jQuery dan public/assets/js/app.js benar-benar termuat.
+ * 1. Memastikan public/assets/js/publik.js benar-benar termuat.
  * 2. Mengklik tombol toggle dan memeriksa atribut type, aria-pressed,
- *    aria-label, serta ikon.
+ *    aria-label, serta ikon yang tampil.
  * 3. Mengirim formulir (submit) dan memicu pageshow untuk memastikan
  *    kata sandi kembali tersembunyi.
  *
@@ -26,7 +26,7 @@
     <title><?= esc($pageTitle ?? 'Pemeriksaan Toggle Kata Sandi') ?></title>
     <style>
         body { font-family: sans-serif; margin: 0; }
-        iframe { width: 100%; height: 820px; border: 0; }
+        iframe { width: 100%; height: 900px; border: 0; }
         #hasilToggle { padding: 8px; font-family: monospace; font-size: 12px; }
     </style>
 </head>
@@ -58,6 +58,12 @@
         return tombol.getAttribute('aria-label') || '';
     }
 
+    function ikonTampil(tombol) {
+        var ikon = tombol.querySelector('.mata-tutup');
+
+        return !!ikon && window.getComputedStyle(ikon).display !== 'none';
+    }
+
     function periksaTersembunyi(doc, tombol, awalan) {
         var input = doc.getElementById('password');
 
@@ -68,12 +74,11 @@
 
     function periksaTampil(doc, tombol, awalan) {
         var input = doc.getElementById('password');
-        var ikon = tombol.querySelector('i');
 
         catat(awalan + '_tipe', !!input && input.type === 'text', input ? input.type : 'input hilang');
         catat(awalan + '_pressed', tombol.getAttribute('aria-pressed') === 'true', tombol.getAttribute('aria-pressed'));
         catat(awalan + '_label', labelTombol(tombol) === 'Sembunyikan kata sandi', labelTombol(tombol));
-        catat(awalan + '_ikon', !!ikon && ikon.classList.contains('fa-eye-slash') && !ikon.classList.contains('fa-eye'), ikon ? ikon.className : 'ikon hilang');
+        catat(awalan + '_ikon', ikonTampil(tombol), 'ikon mata tertutup tidak tampil');
     }
 
     function jalankan(win, doc) {
@@ -88,9 +93,8 @@
             return;
         }
 
-        // jQuery dan app.js harus benar-benar tersedia sebelum handler dipakai.
-        catat('jquery', !!win.jQuery && typeof win.jQuery.fn === 'object', win.jQuery ? win.jQuery.fn.jquery : 'jQuery hilang');
-        catat('appjs', !!win.eBelajar && typeof win.eBelajar.sembunyikanSandi === 'function', 'eBelajar tidak tersedia');
+        catat('publikjs', !!win.eBelajarPublik && typeof win.eBelajarPublik.sembunyikanSandi === 'function', 'publik.js tidak tersedia');
+        catat('tanpa_jquery', !win.jQuery, win.jQuery ? 'jQuery masih dimuat' : '');
 
         periksaTersembunyi(doc, tombol, 'awal');
 
@@ -135,7 +139,7 @@
         }
 
         if (!win || !doc || !doc.getElementById('password') || !doc.querySelector('[data-toggle-sandi]')
-            || !win.jQuery || !win.eBelajar) {
+            || !win.eBelajarPublik || !win.eBelajarPublik.siap) {
             if (sisa > 0) {
                 window.setTimeout(function () {
                     coba(sisa - 1);

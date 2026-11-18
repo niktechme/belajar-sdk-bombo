@@ -343,6 +343,9 @@ try {
         'uji-kebijakan-sandi.php',
         'uji-kredensial.php',
         'uji-konfigurasi-produksi.php',
+        'uji-publik.php',
+        'uji-kredensial-bersihkan.php',
+        'uji-override-migrasi.php',
         'uji-teks-terlarang.php',
         'uji-browser.php'
     )

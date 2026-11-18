@@ -18,13 +18,18 @@
 #
 # VARIABEL LINGKUNGAN:
 #   DB_NAME          wajib, nama basis data
-#   DB_USER          wajib, user MySQL dengan hak SELECT/LOCK TABLES/...
+#   DB_USER          wajib, user MySQL dengan hak SELECT, LOCK TABLES,
+#                    SHOW VIEW, TRIGGER, dan EVENT
 #   DB_PASS          wajib, kata sandi user tersebut
 #   DB_HOST          opsional, bawaan 127.0.0.1
 #   BACKUP_DIR       opsional, bawaan /var/backups/ebelajar-sdk-bombo
 #   RETENSI_HARI     opsional, bawaan 14
 #   APP_ROOT         opsional, bawaan folder induk skrip ini (untuk cek docroot)
 #   GPG_RECIPIENT    opsional, ID/kunci publik GPG untuk enkripsi
+#
+# Opsi --no-tablespaces dipakai agar user cadangan tidak memerlukan hak
+# PROCESS. Tanpa opsi ini, mysqldump dapat gagal pada MySQL 8 dengan pesan
+# "Access denied ... PROCESS".
 #
 # Contoh:
 #   DB_NAME=ebelajar_sdk_bombo DB_USER=ebelajar_backup DB_PASS='...' \
@@ -98,6 +103,7 @@ if mysqldump \
     --routines \
     --triggers \
     --events \
+    --no-tablespaces \
     "$DB_NAME" 2>/tmp/ebelajar-backup-error.$$ | gzip -9 > "$tujuan"; then
     :
 else

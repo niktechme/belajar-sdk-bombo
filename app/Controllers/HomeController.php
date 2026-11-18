@@ -21,8 +21,12 @@ class HomeController extends BaseController
             return $this->redirectToDashboard();
         }
 
+        $profil = profil_sekolah();
+
         return view('landing', [
-            'pageTitle' => 'Selamat Datang',
+            'pageTitle'     => 'Beranda',
+            'metaDeskripsi' => 'Media pembelajaran digital ' . $profil['nama_sekolah']
+                . ' untuk guru dan siswa: materi pelajaran, latihan, dan hasil belajar dalam satu tempat.',
         ]);
     }
 
@@ -45,6 +49,18 @@ class HomeController extends BaseController
     public function ujiToggleSandi(): ResponseInterface|string
     {
         return view('uji_toggle_sandi', ['pageTitle' => 'Pemeriksaan Toggle Kata Sandi']);
+    }
+
+    /**
+     * Halaman pemeriksaan perilaku tombol masuk pada ponsel.
+     *
+     * Halaman masuk dimuat di dalam iframe, lalu dikirim secara simulasi
+     * untuk memastikan tombol nonaktif dan berubah menjadi "Memproses...".
+     * tests/uji-browser.php membaca hasilnya dari DOM.
+     */
+    public function ujiLoginPerilaku(): ResponseInterface|string
+    {
+        return view('uji_login_perilaku', ['pageTitle' => 'Pemeriksaan Perilaku Tombol Masuk']);
     }
 
     /**

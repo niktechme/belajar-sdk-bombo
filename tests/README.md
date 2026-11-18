@@ -1,8 +1,8 @@
 # Pengujian Otomatis Aplikasi
 
 Skrip uji otomatis menggunakan **PowerShell** (tersedia bawaan pada Windows 10/11)
-dan injuring aplikasi yang sedang berjalan melalui HTTP. Hasil pengujian ini
-dapat dipakai sebagai bukti pengujian pada Bab IV skripsi.
+dan menguji aplikasi yang sedang berjalan melalui HTTP. Hasil pengujian ini
+dapat dipakai sebagai bukti pengujian.
 
 ## Prasyarat
 
@@ -47,7 +47,7 @@ powershell -ExecutionPolicy Bypass -File tests\uji-fase8.ps1
 | `uji-fase41.ps1` | 4.1 | Validasi unik saat ubah data (6 modul: ubah tanpa mengubah kolom unik berhasil, ubah ke nilai milik record lain ditolak), keberadaan overlay proses, footer aplikasi, dan uji statis konfirmasi view |
 | `uji-view-konfirmasi.php` | 4.1 | Uji statis atas seluruh view: setiap konfirmasi memiliki judul/teks sendiri atau ditandai `data-aksi="hapus"`, teks "dihapus"/"Ya, Hapus" hanya pada aksi hapus, dan tautan Lihat/Detail tanpa konfirmasi |
 | `uji-aset.php` | 4.1 | Uji statis integritas aset: seluruh berkas JS/CSS yang dirujuk layout ada dan berukuran wajar (menangkap berkas gagal diunduh), CSS dasar DataTables dimuat, versi pustaka DataTables seragam, dan **setiap font yang dirujuk CSS editor (Summernote) tersedia serta dapat diunduh (HTTP 200, ukuran > 0)** |
-| `uji-browser.php` | 4.1 | Uji tampilan berbasis peramban headless (Edge/Chrome): memastikan tidak ada galat JavaScript, indikator pemrosesan DataTables tidak menggantung, dan **font ikon editor benar-benar termuat** (`document.fonts.check`). Dilewati bila peramban tidak tersedia |
+| `uji-browser.php` | 4.1/C | Uji tampilan berbasis peramban headless (Edge/Chrome): tidak ada galat JavaScript, DataTables benar-benar terinisialisasi (`.dataTables_wrapper`/`.dt-container`), font ikon editor termuat, toggle kata sandi, serta tombol Masuk nonaktif dan berubah menjadi "Memproses..." saat formulir dikirim. Dilewati bila peramban tidak tersedia |
 | `uji-skema.php` | 5A | Uji skema basis data Fase 5: keberadaan tabel dan kolom baru (tipe, aturan NULL, nilai bawaan), daftar ENUM (tipe soal, status percobaan, aturan penampilkan hasil), **aturan kunci asing** (RESTRICT/SET NULL/CASCADE sesuai ketentuan), batasan UNIQUE, dan jumlah migrasi Fase 5A |
 | `uji-fase5.ps1` | 5B | Uji Fase 5: menjalankan uji model, uji aturan tulis, uji skema, perintah `percobaan:tutup`, serta memastikan halaman siswa tetap berfungsi |
 | `uji-model-fase5.php` | 5B | Uji model dan service: **penilaian tiap tipe soal** (pilihan ganda, benar/salah, isian, esai), **normalisasi isian** (trim, huruf kecil, spasi ganda, koma dan titik desimal), **kuncian soal terkunci** (kunci, opsi, jenis, hapus soal, komposisi kuis_soal, dan bobot yang tidak mengubah `kuis_soal.skor`), **batas percobaan**, **klik ganda mulai percobaan**, **autosave ditolak setelah waktu habis**, **penutupan malas**, status menunggu_penilaian, penilaian esai, **nilai tertinggi**, dan validasi pasangan pre-test/post-test |
@@ -60,6 +60,11 @@ powershell -ExecutionPolicy Bypass -File tests\uji-fase8.ps1
 | `uji-fase7.ps1` | 7 | Uji HTTP: halaman dan menu angket admin, formulir dan pengelolaan aspek/butir, perubahan status, penghapusan angket tanpa responden, pengisian angket oleh penilai, pengisian ganda, rekap persentase/kategori/saran, ekspor Excel dan PDF, serta pembatasan peran admin/penilai. Data uji dibersihkan di akhir |
 | `uji-model-fase8.php` | 8 | Uji model dan service: ringkasan dasbor, grafik aktivitas 14 hari, distribusi nilai, komposisi pengguna, ringkasan kelayakan, aktivitas terbaru, informasi sistem, dump SQL, pembuatan/pendaftaran/pengunduhan/penghapusan cadangan, penolakan path traversal, aturan nilai, kebijakan kata sandi, dan penentuan kategori kelayakan |
 | `uji-fase8.ps1` | 8 | Uji HTTP: dasbor akhir (grafik, aktivitas terbaru, informasi sistem, status Fase 8), menu Sistem, profil sekolah beserta validasi, aturan nilai dan kata sandi, CRUD kategori kelayakan, pembuatan/unduhan/penghapusan cadangan SQL, serta pembatasan peran admin. Nilai pengaturan asli dikembalikan dan data uji dibersihkan di akhir |
+| `uji-publik.php` | C | Uji HTTP landing dan halaman masuk: identitas sekolah dari Pengaturan, kontak kondisional, meta/OG/favicon/theme-color, CSS/JS ringan tanpa AdminLTE/jQuery, gerbang sitemap, serta kebebasan istilah akademik dan teks pengisi |
+| `uji-kredensial-bersihkan.php` | C | Uji perintah `kredensial:bersihkan`: hanya `.txt` lebih lama dari 15 menit yang dihapus, berkas baru/non-txt/subfolder dipertahankan, dan `--uji` tidak menghapus |
+| `uji-override-migrasi.php` | C | Uji override kredensial migrasi: `.env` sementara dengan kredensial salah ditolak, kredensial benar berhasil, `env VAR=...` terbukti diabaikan, dan `.env` dipulihkan dengan hash SHA-256 yang sama |
+| `uji-konfigurasi-produksi.php` | B/C | Uji statis konfigurasi produksi: `.env.example`, CSP report-only, `.htaccess`, robots.txt, halaman error, layout publik/auth ringan, backup `.sh`/`.ps1`, perintah kredensial, dan gerbang sitemap |
+| `uji-teks-terlarang.php` | A | Satu pemeriksaan per kata terlarang (bukan per berkas), dengan jumlah berkas dipindai dicetak terpisah |
 
 Halaman yang diperiksa `uji-browser.php` berada pada `app/Views/smoke_test.php` dan hanya
 terdaftar pada lingkungan pengembangan (`ENVIRONMENT = development` melalui rute
