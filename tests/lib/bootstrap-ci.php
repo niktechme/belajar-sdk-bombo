@@ -6,17 +6,26 @@
  * model memerlukan kerangka kerja CodeIgniter agar Model, Service, validasi,
  * dan konfigurasi basis data dapat dipakai.
  *
+ * Lingkungan SELALU `testing` dan basis data SELALU basis data uji dari
+ * `.env.testing`. Bila bukan, skrip berhenti sebelum menyentuh data.
+ *
  * Cara pemakaian:
  *     require __DIR__ . '/lib/bootstrap-ci.php';
  */
 
-$akar = dirname(__DIR__, 2);
+require_once __DIR__ . '/lingkungan-uji.php';
 
-// Skrip uji berjalan pada lingkungan pengembangan agar memakai basis data
-// yang sama dengan server pengembangan.
-$_SERVER['CI_ENVIRONMENT'] = 'development';
+$akar = akarProyekUji();
 
-defined('ENVIRONMENT') || define('ENVIRONMENT', 'development');
+// Muat .env.testing dan tetapkan environment variable proses lebih dahulu
+// agar DotEnv (.env) tidak menimpa nilai pengujian.
+$nilaiUji = muatLingkunganUji();
+
+$_SERVER['CI_ENVIRONMENT'] = 'testing';
+$_ENV['CI_ENVIRONMENT']    = 'testing';
+putenv('CI_ENVIRONMENT=testing');
+
+defined('ENVIRONMENT') || define('ENVIRONMENT', 'testing');
 defined('CI_DEBUG') || define('CI_DEBUG', true);
 
 if (! defined('FCPATH')) {
@@ -45,6 +54,22 @@ defined('PUBLICPATH') || define('PUBLICPATH', realpath($akar . '/public') . DIRE
 require_once $paths->systemDirectory . '/Boot.php';
 
 CodeIgniter\Boot::bootTest($paths);
+
+// Pemeriksaan terakhir: koneksi yang dipakai kerangka kerja harus menuju
+// basis data uji, bukan basis data aplikasi.
+$koneksiUji = db_connect();
+$hasilNama  = $koneksiUji->query('SELECT DATABASE() AS nama');
+$namaAktif  = $hasilNama === false ? '' : (string) ($hasilNama->getRow()->nama ?? '');
+
+if ($namaAktif !== nilaiUji('database.tests.database')) {
+    fwrite(
+        STDERR,
+        "PENGUJIAN DIHENTIKAN: koneksi aktif '{$namaAktif}', seharusnya '"
+        . nilaiUji('database.tests.database') . "'.\n"
+    );
+
+    exit(3);
+}
 
 // Zona waktu aplikasi sama dengan zona waktu yang dipakai server.
 $konfigurasi = config('App');

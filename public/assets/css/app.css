@@ -307,3 +307,38 @@ table.dataTable tbody td {
         margin: 0 !important;
     }
 }
+
+/* ------------------------------------------------------------------ */
+/* Kolom kata sandi dan tombol tampil/sembunyi                        */
+/* ------------------------------------------------------------------ */
+.input-group-sandi .form-control,
+.input-group-sandi .input-group-text,
+.input-group-sandi .toggle-sandi {
+    min-height: 44px;
+}
+
+.toggle-sandi {
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-color: #ced4da;
+    color: #495057;
+}
+
+.toggle-sandi:hover,
+.toggle-sandi:focus {
+    color: var(--eb-primary);
+    background-color: #f1f5fb;
+    border-color: #ced4da;
+}
+
+.toggle-sandi:focus {
+    outline: 0;
+    box-shadow: 0 0 0 .2rem rgba(30, 111, 217, .25);
+}
+
+.toggle-sandi[aria-pressed="true"] {
+    color: var(--eb-primary);
+    background-color: #e8f1fc;
+}

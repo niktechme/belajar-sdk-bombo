@@ -11,6 +11,7 @@ use App\Models\UsersModel;
 use App\Services\AkunService;
 use App\Services\EksporService;
 use App\Services\ImporExcelService;
+use App\Services\KredensialService;
 use App\Services\UnggahService;
 use CodeIgniter\HTTP\ResponseInterface;
 use RuntimeException;
@@ -87,9 +88,14 @@ class GuruController extends BaseController
         $this->model->insert($data);
 
         if ($akun !== null) {
-            return redirect()
-                ->to(route_to('admin.guru'))
-                ->with('success', 'Data guru berhasil ditambahkan. Akun pengguna: ' . $akun['username'] . ' dengan kata sandi awal ' . $akun['password'] . '.');
+            $token = (new KredensialService())->simpan('Akun Guru Baru', [[
+                'nama'     => (string) $data['nama_lengkap'],
+                'username' => (string) $akun['username'],
+                'password' => (string) $akun['password'],
+                'peran'    => 'guru',
+            ]]);
+
+            return redirect()->to(route_to('admin.kredensial', $token));
         }
 
         return redirect()
@@ -266,10 +272,16 @@ class GuruController extends BaseController
         }
 
         $hasil = (new AkunService())->resetPassword((int) $guru['user_id']);
+        $akun  = (new UsersModel())->find((int) $guru['user_id']);
 
-        return redirect()
-            ->to(route_to('admin.guru'))
-            ->with('success', 'Kata sandi ' . $guru['nama_lengkap'] . ' telah diatur ulang. Kata sandi baru: ' . $hasil['password'] . ($hasil['wajib_ganti'] ? ' (pengguna wajib menggantinya pada login berikutnya).' : '.'));
+        $token = (new KredensialService())->simpan('Kata Sandi Guru Diatur Ulang', [[
+            'nama'     => (string) $guru['nama_lengkap'],
+            'username' => (string) ($akun['username'] ?? ''),
+            'password' => (string) $hasil['password'],
+            'peran'    => 'guru',
+        ]]);
+
+        return redirect()->to(route_to('admin.kredensial', $token));
     }
 
     /**

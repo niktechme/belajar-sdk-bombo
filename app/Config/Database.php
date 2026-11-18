@@ -95,7 +95,7 @@ class Database extends Config
         parent::__construct();
 
         $this->default['hostname'] = env('database.default.hostname', '127.0.0.1');
-        $this->default['username'] = env('database.default.username', 'root');
+        $this->default['username'] = env('database.default.username', '');
         $this->default['password'] = env('database.default.password', '');
         $this->default['database'] = env('database.default.database', 'ebelajar_sdk_bombo');
         $this->default['DBDriver'] = env('database.default.DBDriver', 'MySQLi');
@@ -106,7 +106,7 @@ class Database extends Config
         $this->default['DBDebug']  = (ENVIRONMENT !== 'production');
 
         $this->tests['hostname'] = env('database.tests.hostname', '127.0.0.1');
-        $this->tests['username'] = env('database.tests.username', 'root');
+        $this->tests['username'] = env('database.tests.username', '');
         $this->tests['password'] = env('database.tests.password', '');
         $this->tests['database'] = env('database.tests.database', 'ebelajar_sdk_bombo_test');
         $this->tests['DBDriver'] = env('database.tests.DBDriver', 'MySQLi');

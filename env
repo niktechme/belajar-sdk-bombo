@@ -1,59 +1,92 @@
 #--------------------------------------------------------------------
-# CONTOH KONFIGURASI LINGKUNGAN APLIKASI
-# E-Belajar SDK Bombo
+# CONTOH KONFIGURASI PRODUKSI - E-Belajar SDK Bombo
 #
-# Salin berkas ini menjadi ".env" pada akar proyek, lalu sesuaikan
-# nilainya dengan konfigurasi server Anda.
+# Salin berkas ini menjadi ".env" di server produksi, lalu ganti seluruh
+# nilai bertanda <...>. Jangan pernah menyimpan berkas ".env" yang sudah
+# berisi rahasia ke repositori.
+#
+# Setelah menyalin:
+#   1. php spark key:generate
+#   2. php spark migrate --all
+#   3. php spark db:seed ProduksiSeeder
+#   4. php spark user:buat-admin
 #--------------------------------------------------------------------
-CI_ENVIRONMENT = development
 
 #--------------------------------------------------------------------
-# APLIKASI
+# LINGKUNGAN
+# Produksi wajib: display_errors=0 dan CI_DEBUG=false (lihat
+# app/Config/Boot/production.php).
 #--------------------------------------------------------------------
-# baseURL mengikuti alamat jangkauan aplikasi.
-# - XAMPP  : http://localhost/ebelajar/
-# - Laragon: http://localhost/ebelajar/
-# - CLI    : http://localhost:8080/
-app.baseURL = 'http://localhost:8080/'
-app.indexPage = 'index.php'
+CI_ENVIRONMENT = production
+CI_DEBUG = false
+
+#--------------------------------------------------------------------
+# APLIKASI DAN HTTPS (OPSIONAL)
+#
+# Dua nilai di bawah mengikuti status HTTPS server:
+#
+# 1. HTTPS SUDAH AKTIF (disarankan untuk produksi):
+#       app.baseURL = 'https://<domain-sekolah>/'
+#       app.forceGlobalSecureRequests = true
+#       cookie.secure = true
+#
+# 2. HTTPS BELUM AKTIF (misalnya uji coba di jaringan lokal):
+#       app.baseURL = 'http://<alamat-server>/'
+#       app.forceGlobalSecureRequests = false
+#       cookie.secure = false
+#
+# JANGAN set cookie.secure = true atau forceGlobalSecureRequests = true
+# selama HTTPS belum berjalan. Cookie Secure tidak akan dikirim melalui
+# HTTP sehingga login gagal (sesi hilang setelah formulir dikirim).
+#--------------------------------------------------------------------
+app.baseURL = 'https://<domain-sekolah>/'
+app.indexPage = ''
 app.forceGlobalSecureRequests = false
-app.CSPEnabled = false
+app.CSPEnabled = true
 
 #--------------------------------------------------------------------
-# DATABASE (MySQL / MariaDB)
+# DATABASE
+# Gunakan user MySQL khusus dengan hak minimal. Jangan memakai root.
+# Contoh pembuatan user ada di docs/panduan-produksi.md.
 #--------------------------------------------------------------------
 database.default.hostname = 127.0.0.1
-database.default.database = ebelajar_sdk_bombo
-database.default.username = root
-database.default.password = ''
+database.default.database = <nama_database>
+database.default.username = <user_aplikasi>
+database.default.password = <sandi_kuat>
 database.default.DBDriver = MySQLi
 database.default.DBPrefix =
 database.default.port = 3306
 database.default.charset = utf8mb4
 database.default.DBCollat = utf8mb4_general_ci
 
-database.tests.hostname = 127.0.0.1
-database.tests.database = ebelajar_sdk_bombo_test
-database.tests.username = root
-database.tests.password = ''
-database.tests.DBDriver = MySQLi
-database.tests.DBPrefix =
-database.tests.charset = utf8mb4
-database.tests.DBCollat = utf8mb4_general_ci
-database.tests.port = 3306
-
 #--------------------------------------------------------------------
-# ENCRYPTION
-# Generate dengan: php spark key:generate
+# KUNCI ENKRIPSI
+# Jalankan `php spark key:generate`; nilai akan diisi otomatis.
+# Jangan memakai nilai contoh dan jangan menyalin kunci antar-server.
 #--------------------------------------------------------------------
 encryption.key =
 
 #--------------------------------------------------------------------
-# SESSION
+# COOKIE DAN SESI
+#
+# cookie.secure = false selama HTTPS belum aktif agar sesi login tetap
+# terkirim melalui HTTP. Setelah HTTPS aktif dan diuji, ubah menjadi true
+# BERSAMAAN dengan app.forceGlobalSecureRequests = true.
+#
+# SameSite=Lax menjaga alur navigasi biasa; HttpOnly tetap aktif agar
+# cookie tidak dapat dibaca JavaScript.
 #--------------------------------------------------------------------
-session.driver = 'CodeIgniter\Session\Handlers\FileHandler'
+cookie.secure = false
+cookie.httponly = true
+cookie.samesite = Lax
+session.expiration = 7200
+session.matchIP = false
+session.timeToUpdate = 300
+session.regenerateDestroy = true
 
 #--------------------------------------------------------------------
 # LOGGER
+# threshold=4 (error dan yang lebih berat). Debugbar mati otomatis
+# karena CI_DEBUG=false.
 #--------------------------------------------------------------------
 logger.threshold = 4

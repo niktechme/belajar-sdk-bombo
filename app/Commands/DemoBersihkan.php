@@ -14,13 +14,14 @@ use CodeIgniter\CLI\CLI;
  * yang masuk melalui antarmuka aplikasi) memiliki `is_demo = 0`
  * sehingga tidak pernah ikut terhapus.
  *
- * Penghapusan dilakukan per baris (bukan TRUNCATE) dan mengikuti urutan
- * dependensi foreign key.
+ * Perintah ini hanya tersedia pada lingkungan development/testing.
+ * Tidak ada penghapusan otomatis: pengguna melihat pratinjau jumlah
+ * baris dan harus mengonfirmasi.
  *
  * Pemakaian:
- *     php spark demo:bersihkan          (menampilkan konfirmasi)
- *     php spark demo:bersihkan ya       (tanpa konfirmasi)
- *     php spark demo:bersihkan --force  (tanpa konfirmasi)
+ *     php spark demo:bersihkan --dry-run   (pratinjau, tidak menghapus)
+ *     php spark demo:bersihkan             (pratinjau + konfirmasi)
+ *     php spark demo:bersihkan --force     (tanpa konfirmasi, setelah pratinjau)
  */
 class DemoBersihkan extends BaseCommand
 {
@@ -57,7 +58,62 @@ class DemoBersihkan extends BaseCommand
 
     public function run(array $params)
     {
-        $dipaksa = in_array('--force', $params, true) || ($params[0] ?? null) === 'ya';
+        if (! in_array(ENVIRONMENT, ['development', 'testing'], true)) {
+            CLI::error('Perintah ini hanya tersedia pada lingkungan development atau testing.');
+            CLI::write('Data pada lingkungan ' . ENVIRONMENT . ' tidak boleh dihapus melalui perintah demo.');
+            CLI::write('Tidak ada data yang dihapus.');
+
+            return 1;
+        }
+
+        $pratinjau = in_array('--dry-run', $params, true)
+            || in_array('--pratinjau', $params, true)
+            || CLI::getOption('dry-run') !== null
+            || CLI::getOption('pratinjau') !== null;
+
+        $dipaksa = in_array('--force', $params, true)
+            || CLI::getOption('force') !== null
+            || ($params[0] ?? null) === 'ya';
+
+        // Hitung seluruh baris demo lebih dahulu agar pengguna melihat
+        // dampak perintah sebelum memutuskan.
+        $rencana = [];
+        $total   = 0;
+
+        foreach ($this->urutan as $tahap) {
+            $jumlah = db_connect()
+                ->table($tahap['tabel'])
+                ->where('is_demo', 1)
+                ->countAllResults();
+
+            $rencana[] = ['label' => $tahap['label'], 'tabel' => $tahap['tabel'], 'jumlah' => $jumlah];
+            $total += $jumlah;
+        }
+
+        CLI::write('PRATINJAU data contoh (is_demo = 1) yang akan dihapus:', 'yellow');
+
+        foreach ($rencana as $baris) {
+            if ($baris['jumlah'] === 0) {
+                continue;
+            }
+
+            CLI::write(sprintf('  - %-30s %3d baris', $baris['label'], $baris['jumlah']));
+        }
+
+        CLI::write(sprintf('Total %d baris data demo. Data asli (is_demo = 0) tidak akan tersentuh.', $total));
+
+        if ($total === 0) {
+            CLI::write('Tidak ada data demo untuk dihapus.', 'green');
+
+            return 0;
+        }
+
+        if ($pratinjau) {
+            CLI::write('Mode pratinjau: tidak ada data yang dihapus.', 'green');
+
+            return 0;
+        }
+
         $jawaban = $dipaksa ? 'ya' : CLI::prompt('Hapus seluruh data contoh (demo)? Data asli tidak akan tersentuh. (ya/tidak)', 'tidak');
 
         if ($jawaban !== 'ya') {
@@ -68,15 +124,10 @@ class DemoBersihkan extends BaseCommand
 
         CLI::write('Menghapus data contoh (demo) ...', 'green');
 
-        $total = 0;
+        $terhapus = 0;
 
-        foreach ($this->urutan as $tahap) {
-            $jumlah = db_connect()
-                ->table($tahap['tabel'])
-                ->where('is_demo', 1)
-                ->countAllResults();
-
-            if ($jumlah === 0) {
+        foreach ($rencana as $tahap) {
+            if ($tahap['jumlah'] === 0) {
                 continue;
             }
 
@@ -85,12 +136,12 @@ class DemoBersihkan extends BaseCommand
                 ->where('is_demo', 1)
                 ->delete();
 
-            $total += $jumlah;
+            $terhapus += $tahap['jumlah'];
 
-            CLI::write(sprintf('  - %-30s %3d baris dihapus', $tahap['label'], $jumlah));
+            CLI::write(sprintf('  - %-30s %3d baris dihapus', $tahap['label'], $tahap['jumlah']));
         }
 
-        CLI::write(sprintf('Total %d baris data demo dihapus.', $total), 'green');
+        CLI::write(sprintf('Total %d baris data demo dihapus.', $terhapus), 'green');
         CLI::write('Data asli (impor guru/siswa, data penelitian, dan data yang masuk lewat aplikasi) tetap utuh.', 'green');
 
         return 0;

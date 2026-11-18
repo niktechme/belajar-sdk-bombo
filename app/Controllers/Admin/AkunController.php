@@ -4,10 +4,13 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Models\KelasModel;
+use App\Models\PengaturanModel;
 use App\Models\SiswaModel;
 use App\Models\UsersModel;
 use App\Services\AkunService;
 use App\Services\EksporService;
+use App\Services\KebijakanSandiService;
+use App\Services\KredensialService;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -67,13 +70,25 @@ class AkunController extends BaseController
             'nama_lengkap'  => trim((string) $this->request->getPost('nama_lengkap')),
             'role'          => (string) $this->request->getPost('role'),
             'is_active'     => (int) $this->request->getPost('is_active'),
-            'must_change_password' => 1,
         ];
+
+        // Staf wajib mengganti kata sandi pada login pertama. Siswa mengikuti
+        // pengaturan `wajib_ganti_sandi_siswa` pada menu Pengaturan.
+        $data['must_change_password'] = (new PengaturanModel())->wajibGantiSandi((string) $data['role']) ? 1 : 0;
 
         $password = (string) $this->request->getPost('password');
 
         if ($password === '') {
             $password = (new AkunService())->kataSandiAcak();
+        } else {
+            $kesalahan = (new KebijakanSandiService())->kesalahan($password, (string) $data['role']);
+
+            if ($kesalahan !== null) {
+                return redirect()
+                    ->to(route_to('admin.akun.create'))
+                    ->withInput(['username' => $data['username'], 'email' => $data['email'], 'nama_lengkap' => $data['nama_lengkap'], 'role' => $data['role']])
+                    ->with('error', $kesalahan);
+            }
         }
 
         $data['password_hash'] = password_hash($password, PASSWORD_DEFAULT);
@@ -87,9 +102,14 @@ class AkunController extends BaseController
 
         $this->model->insert($data);
 
-        return redirect()
-            ->to(route_to('admin.akun'))
-            ->with('success', 'Akun pengguna berhasil dibuat. Nama pengguna: ' . $data['username'] . ' dengan kata sandi awal ' . $password . '.');
+        $token = (new KredensialService())->simpan('Akun Pengguna Baru', [[
+            'nama'     => (string) $data['nama_lengkap'],
+            'username' => (string) $data['username'],
+            'password' => $password,
+            'peran'    => (string) $data['role'],
+        ]]);
+
+        return redirect()->to(route_to('admin.kredensial', $token));
     }
 
     /**
@@ -139,8 +159,17 @@ class AkunController extends BaseController
         $password = (string) $this->request->getPost('password');
 
         if ($password !== '') {
+            $kesalahan = (new KebijakanSandiService())->kesalahan($password, (string) $data['role']);
+
+            if ($kesalahan !== null) {
+                return redirect()
+                    ->to(route_to('admin.akun.edit', $id))
+                    ->withInput(['username' => $data['username'], 'email' => $data['email'], 'nama_lengkap' => $data['nama_lengkap'], 'role' => $data['role']])
+                    ->with('error', $kesalahan);
+            }
+
             $data['password_hash']        = password_hash($password, PASSWORD_DEFAULT);
-            $data['must_change_password'] = 1;
+            $data['must_change_password'] = (new PengaturanModel())->wajibGantiSandi((string) $data['role']) ? 1 : 0;
         }
 
         $this->model->update($id, $data);
@@ -187,9 +216,14 @@ class AkunController extends BaseController
 
         $hasil = (new AkunService())->resetPassword($id);
 
-        return redirect()
-            ->to(route_to('admin.akun'))
-            ->with('success', 'Kata sandi ' . $akun['nama_lengkap'] . ' telah diatur ulang. Kata sandi baru: ' . $hasil['password'] . ($hasil['wajib_ganti'] ? ' (pengguna wajib menggantinya pada login berikutnya).' : '.'));
+        $token = (new KredensialService())->simpan('Kata Sandi Diatur Ulang', [[
+            'nama'     => (string) $akun['nama_lengkap'],
+            'username' => (string) $akun['username'],
+            'password' => (string) $hasil['password'],
+            'peran'    => (string) $akun['role'],
+        ]]);
+
+        return redirect()->to(route_to('admin.kredensial', $token));
     }
 
     /**

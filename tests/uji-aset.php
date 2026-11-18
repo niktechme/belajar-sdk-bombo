@@ -56,7 +56,7 @@ if (strpos($layout, 'datatables/css/dataTables.dataTables.min.css') === false) {
 //
 // Path url() pada CSS bersifat relatif terhadap lokasi berkas CSS, sehingga
 // folder font wajib berada di sisi yang sama dengan berkas CSS.
-$baseUrl  = getenv('E_BASE_URL') ?: 'http://localhost:8080';
+$baseUrl  = getenv('E_BASE_URL') ?: 'http://127.0.0.1:8081';
 $cssEditor = $akar . '/public/assets/plugins/summernote/css/summernote.min.css';
 
 if (! is_file($cssEditor)) {
@@ -168,6 +168,8 @@ if (count($versiInti) > 1 && count(array_unique($versiInti)) > 1) {
 
 echo "Aset dirujuk pada layout: {$jumlahAset}\n";
 
+$jumlahGagal = count($masalah);
+
 if ($masalah !== []) {
     echo "MASALAH ASET:\n";
 
@@ -175,9 +177,12 @@ if ($masalah !== []) {
         echo "  - {$item}\n";
     }
 
+    echo PHP_EOL . 'Total pemeriksaan: ' . $jumlahAset . ', gagal: ' . $jumlahGagal . PHP_EOL;
+
     exit(1);
 }
 
 echo "Seluruh aset valid dan versi pustaka DataTables seragam.\n";
+echo 'Total pemeriksaan: ' . $jumlahAset . ', gagal: ' . $jumlahGagal . PHP_EOL;
 
 exit(0);

@@ -11,10 +11,13 @@ use CodeIgniter\Router\RouteCollection;
 //---------------------------------------------------------------------
 $routes->get('/', 'HomeController::index', ['as' => 'home']);
 
-// Halaman pemeriksaan tampilan (khusus lingkungan pengembangan) dipakai
-// oleh pengujian otomatis berbasis peramban (tests/uji-browser.php).
-if (ENVIRONMENT === 'development') {
+// Halaman pemeriksaan tampilan (khusus lingkungan pengembangan dan
+// pengujian) dipakai oleh pengujian otomatis berbasis peramban
+// (tests/uji-browser.php). Rute ini tidak pernah tersedia di produksi.
+if (in_array(ENVIRONMENT, ['development', 'testing'], true)) {
     $routes->get('uji-halaman', 'HomeController::ujiHalaman', ['as' => 'uji.halaman']);
+    $routes->get('uji-toggle-sandi', 'HomeController::ujiToggleSandi', ['as' => 'uji.toggleSandi']);
+    $routes->get('uji-lingkungan', 'HomeController::ujiLingkungan', ['as' => 'uji.lingkungan']);
 }
 
 //---------------------------------------------------------------------
@@ -138,6 +141,12 @@ $routes->group('admin', [
     $routes->post('akun/ubah/(:num)', 'AkunController::update/$1', ['as' => 'admin.akun.update']);
     $routes->post('akun/hapus/(:num)', 'AkunController::delete/$1', ['as' => 'admin.akun.delete']);
     $routes->post('akun/atur-ulang-sandi/(:num)', 'AkunController::resetPassword/$1', ['as' => 'admin.akun.resetPassword']);
+
+    //-----------------------------------------------------------------
+    // Kredensial sekali tampil dan kartu login (PDF)
+    //-----------------------------------------------------------------
+    $routes->post('kredensial/pdf', 'KredensialController::pdf', ['as' => 'admin.kredensial.pdf']);
+    $routes->get('kredensial/(:segment)', 'KredensialController::tampil/$1', ['as' => 'admin.kredensial']);
 
     //-----------------------------------------------------------------
     // Laporan aktivitas belajar (Modul E)

@@ -1,25 +1,73 @@
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="robots" content="noindex">
-
-    <title><?= lang('Errors.whoops') ?></title>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Terjadi Kesalahan | E-Belajar SDK Bombo</title>
     <style>
-        <?= preg_replace('#[\r\n\t ]+#', ' ', file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'debug.css')) ?>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: #f4f6fb;
+            color: #2f3a4a;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+        }
+        .kartu {
+            width: 100%;
+            max-width: 520px;
+            padding: 40px 32px;
+            background: #fff;
+            border: 1px solid #e3e8f0;
+            border-radius: 14px;
+            box-shadow: 0 12px 32px rgba(15, 40, 80, .08);
+            text-align: center;
+        }
+        .kode {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 72px;
+            height: 72px;
+            margin-bottom: 16px;
+            border-radius: 50%;
+            background: #fdecec;
+            color: #c0392b;
+            font-size: 26px;
+            font-weight: 700;
+        }
+        h1 { margin: 0 0 10px; font-size: 24px; }
+        p { margin: 0 0 24px; line-height: 1.6; color: #5b6778; }
+        .tombol {
+            display: inline-block;
+            padding: 12px 22px;
+            background: #1e6fd9;
+            color: #fff;
+            border-radius: 8px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .tombol:hover { background: #185cb4; }
+        .kaki { margin-top: 22px; font-size: 12px; color: #8a95a5; }
     </style>
 </head>
 <body>
-
-    <div class="container text-center">
-
-        <h1 class="headline"><?= lang('Errors.whoops') ?></h1>
-
-        <p class="lead"><?= lang('Errors.weHitASnag') ?></p>
-
-    </div>
-
+    <main class="kartu">
+        <div class="kode">500</div>
+        <h1>Terjadi Kesalahan</h1>
+        <p>
+            Aplikasi mengalami gangguan saat memproses permintaan Anda.
+            Silakan coba kembali beberapa saat lagi. Bila masalah berlanjut,
+            hubungi administrator sekolah.
+        </p>
+        <a class="tombol" href="<?= base_url('/') ?>">Kembali ke Beranda</a>
+        <p class="kaki">E-Belajar SDK Bombo</p>
+    </main>
 </body>
-
 </html>

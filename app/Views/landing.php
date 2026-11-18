@@ -25,7 +25,7 @@
                         </p>
                         <p class="text-muted mb-4">
                             SD Katolik Bombo &mdash; Sumba Barat Daya, Nusa Tenggara Timur
-                            &nbsp;|&nbsp; Kurikulum Merdeka &nbsp;|&nbsp; Metode R&amp;D Model ADDIE
+                            &nbsp;|&nbsp; Kurikulum Merdeka &nbsp;|&nbsp; Pembelajaran Digital
                         </p>
 
                         <div class="d-flex flex-column flex-sm-row justify-content-center">
@@ -37,8 +37,8 @@
                             </a>
                         </div>
                         <p class="text-muted small mt-3 mb-0">
-                            Gunakan akun percobaan yang tersedia pada halaman masuk untuk
-                            menjelajahi aplikasi.
+                            Akun pengguna diberikan oleh administrator sekolah. Hubungi wali kelas
+                            atau operator sekolah bila belum memiliki akses.
                         </p>
                     </div>
                 </div>
@@ -95,29 +95,39 @@
                 </div>
 
                 <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white border-0">
+                        <h2 class="h6 mb-0">Mendukung Kegiatan Belajar Mengajar</h2>
+                    </div>
                     <div class="card-body">
-                        <h2 class="h6 mb-3">Tahapan Pengembangan (Model ADDIE)</h2>
-                        <div class="row text-center">
-                            <div class="col-6 col-md-2 mb-3">
-                                <span class="badge badge-secondary p-2">Analyze</span>
+                        <p class="text-muted mb-3">
+                            Aplikasi ini membantu guru dan siswa Sekolah Dasar Katolik Bombo dalam
+                            menyiapkan materi, melaksanakan latihan, dan memantau perkembangan belajar
+                            secara teratur. Seluruh kegiatan dapat diakses melalui komputer, laptop,
+                            maupun telepon genggam.
+                        </p>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <h3 class="h6"><i class="fas fa-user-graduate text-primary mr-1"></i> Untuk Siswa</h3>
+                                <p class="small text-muted mb-0">
+                                    Belajar materi sesuai kelas, mengerjakan latihan dan kuis,
+                                    serta melihat hasil belajar sendiri.
+                                </p>
                             </div>
-                            <div class="col-6 col-md-2 mb-3">
-                                <span class="badge badge-secondary p-2">Design</span>
+                            <div class="col-md-4 mb-3">
+                                <h3 class="h6"><i class="fas fa-chalkboard-teacher text-success mr-1"></i> Untuk Guru</h3>
+                                <p class="small text-muted mb-0">
+                                    Menyusun materi, bank soal, dan kuis, serta memantau hasil
+                                    dan aktivitas belajar siswa di kelas.
+                                </p>
                             </div>
-                            <div class="col-6 col-md-2 mb-3">
-                                <span class="badge badge-primary p-2">Develop</span>
-                            </div>
-                            <div class="col-6 col-md-2 mb-3">
-                                <span class="badge badge-info p-2">Implement</span>
-                            </div>
-                            <div class="col-6 col-md-2 mb-3">
-                                <span class="badge badge-success p-2">Evaluate</span>
+                            <div class="col-md-4 mb-3">
+                                <h3 class="h6"><i class="fas fa-school text-info mr-1"></i> Untuk Sekolah</h3>
+                                <p class="small text-muted mb-0">
+                                    Mengelola data guru, siswa, kelas, dan akun pengguna dalam
+                                    satu tempat yang tertata.
+                                </p>
                             </div>
                         </div>
-                        <p class="small text-muted mb-0 text-center">
-                            Produk ini merupakan hasil tahap Development dan akan digunakan pada
-                            tahap Implementation (uji coba terbatas dan uji coba luas) serta Evaluation.
-                        </p>
                     </div>
                 </div>
 

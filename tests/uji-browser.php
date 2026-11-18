@@ -1,12 +1,22 @@
 <?php
 /**
- * Uji tampilan berbasis peramban (headless).
+ * Uji tampilan dan perilaku JavaScript berbasis peramban (headless).
  *
- * Memastikan tidak ada galat JavaScript dan indikator pemrosesan
- * DataTables tidak menggantung pada halaman.
+ * Peramban yang dipakai: Microsoft Edge atau Google Chrome dalam mode
+ * `--headless=new`. Peramban dijalankan dengan `--dump-dom` dan
+ * `--virtual-time-budget`, sehingga DOM akhir (setelah JavaScript berjalan)
+ * dapat diperiksa tanpa antarmuka grafis.
  *
- * Halaman uji hanya tersedia pada lingkungan pengembangan
- * (rute `uji-halaman`).
+ * Pemeriksaan:
+ * 1. Halaman `uji-halaman`: tidak ada galat JavaScript, DataTables tidak
+ *    menggantung, font editor termuat, dan token CSRF tersinkron.
+ * 2. Halaman `uji-toggle-sandi`: halaman masuk dimuat di iframe, tombol
+ *    tampil/sembunyi kata sandi diklik secara nyata, lalu diperiksa:
+ *    type password/text, aria-pressed, aria-label, ikon, serta reset saat
+ *    submit dan pageshow.
+ *
+ * Halaman uji hanya tersedia pada lingkungan pengembangan (rute
+ * `uji-halaman` dan `uji-toggle-sandi`).
  *
  * Pemakaian:
  *     php tests/uji-browser.php
@@ -14,7 +24,68 @@
 
 $akar = dirname(__DIR__);
 
-$baseUrl = getenv('E_BASE_URL') ?: 'http://localhost:8080';
+$baseUrl = getenv('E_BASE_URL') ?: 'http://127.0.0.1:8081';
+
+$jumlahCek   = 0;
+$jumlahGagal = 0;
+
+/**
+ * Mencatat satu pemeriksaan.
+ */
+function cek(string $nama, bool $kondisi, string $keterangan = ''): void
+{
+    global $jumlahCek, $jumlahGagal;
+
+    $jumlahCek++;
+
+    if ($kondisi) {
+        echo '[OK  ] ' . $nama . PHP_EOL;
+
+        return;
+    }
+
+    $jumlahGagal++;
+
+    echo '[GAGAL] ' . $nama . ($keterangan === '' ? '' : ' - ' . $keterangan) . PHP_EOL;
+}
+
+/**
+ * Menjalankan peramban headless dan mengembalikan DOM hasilnya.
+ */
+function ambilDom(string $browser, string $url, string $profil): ?string
+{
+    $perintah = escapeshellarg($browser)
+        . ' --headless=new --disable-gpu --no-sandbox --disable-dev-shm-usage'
+        . ' --disable-extensions --user-data-dir=' . escapeshellarg($profil)
+        . ' --virtual-time-budget=15000 --dump-dom '
+        . escapeshellarg($url);
+
+    $sungai = DIRECTORY_SEPARATOR === '\\' ? 'NUL' : '/dev/null';
+    $dom    = shell_exec($perintah . ' 2>' . $sungai);
+
+    return is_string($dom) && trim($dom) !== '' ? $dom : null;
+}
+
+/**
+ * Mengambil nilai hasil dari teks #hasilToggle (format nama=true/false).
+ */
+function nilaiHasil(string $dom, string $kunci): ?string
+{
+    // Ambil hanya isi #hasilToggle agar karakter ">" atau "<" di sekitarnya
+    // tidak mengganggu batas awal/akhir teks.
+    if (preg_match('/<div id="hasilToggle">([^<]*)<\/div>/', $dom, $kotak) !== 1) {
+        return null;
+    }
+
+    $teks = html_entity_decode($kotak[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $pola = '/(?:^|;)' . preg_quote($kunci, '/') . '=(true|false)(?:;|$)/';
+
+    if (preg_match($pola, $teks, $cocok) === 1) {
+        return $cocok[1];
+    }
+
+    return null;
+}
 
 // 1. Cari peramban yang mendukung mode headless.
 $browser = null;
@@ -34,84 +105,107 @@ foreach ([
 
 if ($browser === null) {
     echo "Peramban headless tidak tersedia. Uji tampilan dilewati.\n";
+    echo PHP_EOL . 'Total pemeriksaan: 0, gagal: 0' . PHP_EOL;
 
     exit(0);
 }
 
-// 2. Jalankan peramban tanpa antarmuka dan ambil DOM hasilnya.
-$berkasDom = sys_get_temp_dir() . '/uji-browser-' . uniqid() . '.html';
-$profil    = sys_get_temp_dir() . '/uji-browser-profil-' . uniqid();
+$profil = sys_get_temp_dir() . '/uji-browser-profil-' . uniqid();
 
-$perintah = escapeshellarg($browser)
-    . ' --headless=new --disable-gpu --no-sandbox --disable-dev-shm-usage'
-    . ' --user-data-dir=' . escapeshellarg($profil)
-    . ' --virtual-time-budget=12000 --dump-dom '
-    . escapeshellarg($baseUrl . '/uji-halaman');
+// 2. Halaman pemeriksaan tampilan umum.
+$dom = ambilDom($browser, $baseUrl . '/uji-halaman', $profil . '-umum');
 
-$sungai = DIRECTORY_SEPARATOR === '\\' ? 'NUL' : '/dev/null';
-
-$dom = shell_exec($perintah . ' 2>' . $sungai);
-
-@unlink($berkasDom);
-@rmdir($profil);
-
-if (! is_string($dom) || trim($dom) === '') {
-    fwrite(STDERR, "Gagal menjalankan peramban headless.\n");
+if ($dom === null) {
+    fwrite(STDERR, "Gagal menjalankan peramban headless untuk halaman uji tampilan.\n");
+    echo PHP_EOL . 'Total pemeriksaan: 0, gagal: 1' . PHP_EOL;
 
     exit(2);
 }
 
-file_put_contents($berkasDom, $dom);
+$galatJs = preg_match('/<div id="debugError">([^<]*)<\/div>/', $dom, $cocok) === 1
+    ? trim($cocok[1])
+    : '';
+cek('Tidak ada galat JavaScript pada halaman uji', $galatJs === '', $galatJs);
 
-// 3. Periksa hasilnya.
-$galat = [];
+cek('Tabel uji ditemukan pada DOM', strpos($dom, 'tableUji') !== false);
+cek('Elemen overlay proses ditemukan pada layout', strpos($dom, 'overlay-proses') !== false);
 
-if (preg_match('/<div id="debugError">([^<]*)<\/div>/', $dom, $cocok)) {
-    $galat[] = 'Terdapat galat JavaScript: ' . trim($cocok[1]);
-}
-
-if (preg_match('/<div[^>]*dt-processing[^>]*style="([^"]*)"/', $dom, $cocok)) {
-    if (strpos($cocok[1], 'display: none') === false) {
-        $galat[] = 'Indikator pemrosesan DataTables masih terlihat: ' . trim($cocok[1]);
-    }
-}
-
-if (strpos($dom, 'tableUji') === false) {
-    $galat[] = 'Tabel uji tidak ditemukan pada DOM.';
-}
-
-if (strpos($dom, 'overlay-proses') === false) {
-    $galat[] = 'Elemen overlay proses tidak ditemukan pada layout.';
-}
-
-if (preg_match('/<div id="fontStatus">([^<]*)<\/div>/', $dom, $cocok)) {
-    if (strpos($cocok[1], 'true') === false) {
-        $galat[] = 'Font ikon editor tidak termuat: ' . trim($cocok[1]);
-    }
+if (preg_match('/<div id="fontStatus">([^<]*)<\/div>/', $dom, $cocok) === 1) {
+    cek('Font ikon editor termuat', strpos($cocok[1], 'true') !== false, trim($cocok[1]));
 } else {
-    $galat[] = 'Status pemuatan font ikon editor tidak ditemukan pada DOM.';
+    cek('Status pemuatan font ikon editor ditemukan', false);
 }
 
-if (preg_match('/<div id="csrfStatus">([^<]*)<\/div>/', $dom, $cocok)) {
-    if (strpos($cocok[1], 'true') === false) {
-        $galat[] = 'Token CSRF tidak tersinkron ke input form: ' . trim($cocok[1]);
-    }
+if (preg_match('/<div id="csrfStatus">([^<]*)<\/div>/', $dom, $cocok) === 1) {
+    cek('Token CSRF tersinkron ke input form', strpos($cocok[1], 'true') !== false, trim($cocok[1]));
 } else {
-    $galat[] = 'Status sinkronisasi token CSRF tidak ditemukan pada DOM.';
+    cek('Status sinkronisasi token CSRF ditemukan', false);
 }
 
-@unlink($berkasDom);
+if (preg_match('/<div[^>]*dt-processing[^>]*style="([^"]*)"/', $dom, $cocok) === 1) {
+    cek('Indikator pemrosesan DataTables tersembunyi', strpos($cocok[1], 'display: none') !== false, trim($cocok[1]));
+} elseif (strpos($dom, 'dt-processing') !== false) {
+    cek('Indikator pemrosesan DataTables tidak menggantung', false, 'elemen dt-processing ada tanpa style tersembunyi');
+} else {
+    // DataTables tidak membuat elemen indikator karena processing=false.
+    // Tidak adanya elemen berarti tidak ada indikator yang menggantung.
+    cek('Indikator pemrosesan DataTables tidak menggantung', true, 'elemen tidak dibuat');
+}
 
-if ($galat !== []) {
-    echo "UJI TAMPILAN GAGAL:\n";
+// 3. Halaman pemeriksaan perilaku toggle kata sandi.
+$domToggle = ambilDom($browser, $baseUrl . '/uji-toggle-sandi', $profil . '-toggle');
 
-    foreach ($galat as $item) {
-        echo "  - {$item}\n";
+if ($domToggle === null) {
+    cek('Peramban headless dapat membuka halaman uji toggle', false);
+} else {
+    $daftarCek = [
+        'siap'                => 'Halaman masuk di iframe siap diperiksa',
+        'jquery'              => 'jQuery termuat sebelum handler dipakai',
+        'appjs'               => 'public/assets/js/app.js termuat (eBelajar tersedia)',
+        'awal_tipe'           => 'Kata sandi awalnya bertipe password',
+        'awal_pressed'         => 'aria-pressed awalnya false',
+        'awal_label'           => 'aria-label awalnya "Tampilkan kata sandi"',
+        'klik1_tipe'           => 'Klik pertama mengubah type menjadi text',
+        'klik1_pressed'        => 'Klik pertama mengubah aria-pressed menjadi true',
+        'klik1_label'          => 'Klik pertama mengubah aria-label menjadi "Sembunyikan kata sandi"',
+        'klik1_ikon'           => 'Klik pertama mengganti ikon menjadi fa-eye-slash',
+        'klik2_tipe'           => 'Klik kedua mengembalikan type menjadi password',
+        'klik2_pressed'        => 'Klik kedua mengembalikan aria-pressed menjadi false',
+        'klik2_label'          => 'Klik kedua mengembalikan aria-label "Tampilkan kata sandi"',
+        'sebelumSubmit_tipe'   => 'Sebelum submit kata sandi terlihat',
+        'sebelumSubmit_pressed' => 'Sebelum submit aria-pressed true',
+        'sebelumSubmit_label'  => 'Sebelum submit aria-label "Sembunyikan kata sandi"',
+        'setelahSubmit_tipe'   => 'Setelah submit type kembali password',
+        'setelahSubmit_pressed' => 'Setelah submit aria-pressed kembali false',
+        'setelahSubmit_label'  => 'Setelah submit aria-label kembali "Tampilkan kata sandi"',
+        'sebelumPageshow_tipe' => 'Sebelum pageshow kata sandi terlihat',
+        'sebelumPageshow_pressed' => 'Sebelum pageshow aria-pressed true',
+        'sebelumPageshow_label' => 'Sebelum pageshow aria-label "Sembunyikan kata sandi"',
+        'setelahPageshow_tipe' => 'Setelah pageshow type kembali password',
+        'setelahPageshow_pressed' => 'Setelah pageshow aria-pressed kembali false',
+        'setelahPageshow_label' => 'Setelah pageshow aria-label kembali "Tampilkan kata sandi"',
+    ];
+
+    foreach ($daftarCek as $kunci => $nama) {
+        $nilai = nilaiHasil($domToggle, $kunci);
+        $nilaiGagal = nilaiHasil($domToggle, $kunci . '_nilai') ?? 'tidak ada';
+
+        cek($nama, $nilai === 'true', 'nilai=' . ($nilai ?? 'tidak ada') . ', ' . $nilaiGagal);
     }
+}
+
+@rmdir($profil . '-umum');
+@rmdir($profil . '-toggle');
+
+if ($jumlahGagal > 0) {
+    echo PHP_EOL . 'UJI TAMPILAN GAGAL: ' . $jumlahGagal . ' pemeriksaan gagal.' . PHP_EOL;
+    echo 'Total pemeriksaan: ' . $jumlahCek . ', gagal: ' . $jumlahGagal . PHP_EOL;
 
     exit(1);
 }
 
-echo "Uji tampilan lulus: tanpa galat JavaScript dan indikator pemrosesan tersembunyi.\n";
+echo PHP_EOL . 'Uji tampilan lulus: tanpa galat JavaScript, toggle kata sandi berperilaku benar, '
+    . 'dan indikator pemrosesan tersembunyi.' . PHP_EOL;
+echo 'Total pemeriksaan: ' . $jumlahCek . ', gagal: ' . $jumlahGagal . PHP_EOL;
 
 exit(0);

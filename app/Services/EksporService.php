@@ -369,6 +369,101 @@ class EksporService
     }
 
     /**
+     * Membuat kartu login (PDF) dari daftar kredensial.
+     *
+     * Setiap kartu memuat nama sekolah, nama pengguna, kata sandi awal,
+     * peran, dan petunjuk penyimpanan. Kartu dipotong dan dibagikan
+     * kepada pengguna; kata sandi tidak disimpan pada basis data.
+     *
+     * @param list<array{nama?: string, username: string, password: string, peran?: string, kelas?: string}> $daftar
+     */
+    public function pdfKartuLogin(string $judul, array $daftar): string
+    {
+        $html = '<html><head><meta charset="utf-8"><style>'
+            . 'body{font-family:DejaVu Sans,sans-serif;font-size:10px;color:#222;}'
+            . 'h1{font-size:15px;margin:0 0 2px;text-align:center;}'
+            . 'h2{font-size:11px;margin:0 0 10px;font-weight:normal;text-align:center;color:#444;}'
+            . 'table.kartu{width:100%;border-collapse:separate;border-spacing:6px;}'
+            . 'td.kartu{border:1px solid #777;border-radius:6px;padding:8px 10px;width:50%;vertical-align:top;}'
+            . '.sekolah{font-size:9px;color:#444;text-transform:uppercase;letter-spacing:.4px;}'
+            . '.judul{font-size:12px;font-weight:bold;margin:2px 0 6px;}'
+            . '.label{font-size:8px;color:#666;text-transform:uppercase;letter-spacing:.4px;}'
+            . '.nilai{font-size:11px;font-weight:bold;}'
+            . '.sandi{font-family:DejaVu Sans Mono,monospace;font-size:14px;letter-spacing:1px;}'
+            . '.catatan{font-size:8px;color:#555;margin-top:6px;border-top:1px dashed #aaa;padding-top:4px;}'
+            . '</style></head><body>';
+
+        $html .= '<h1>Kartu Login Pengguna</h1>';
+        $html .= '<h2>' . htmlspecialchars($judul) . '</h2>';
+        $html .= '<table class="kartu">';
+
+        $kolom = 0;
+
+        foreach ($daftar as $item) {
+            $username = trim((string) ($item['username'] ?? ''));
+            $password = (string) ($item['password'] ?? '');
+
+            if ($username === '' || $password === '') {
+                continue;
+            }
+
+            if ($kolom === 0) {
+                $html .= '<tr>';
+            }
+
+            $peran = trim((string) ($item['peran'] ?? ''));
+            $kelas = trim((string) ($item['kelas'] ?? ''));
+            $keterangan = $peran !== '' ? ucfirst($peran) : 'Pengguna';
+
+            if ($kelas !== '') {
+                $keterangan .= ' — Kelas ' . $kelas;
+            }
+
+            $html .= '<td class="kartu">'
+                . '<div class="sekolah">SD Katolik Bombo</div>'
+                . '<div class="judul">Kartu Login</div>'
+                . '<div class="label">Nama</div>'
+                . '<div class="nilai">' . htmlspecialchars((string) ($item['nama'] ?? '-')) . '</div>'
+                . '<div class="label" style="margin-top:4px;">Nama Pengguna</div>'
+                . '<div class="nilai">' . htmlspecialchars($username) . '</div>'
+                . '<div class="label" style="margin-top:4px;">Kata Sandi</div>'
+                . '<div class="nilai sandi">' . htmlspecialchars($password) . '</div>'
+                . '<div class="label" style="margin-top:4px;">Peran</div>'
+                . '<div class="nilai">' . htmlspecialchars($keterangan) . '</div>'
+                . '<div class="catatan">Simpan kartu ini dengan aman. Segera ganti kata sandi setelah masuk pertama kali.</div>'
+                . '</td>';
+
+            $kolom++;
+
+            if ($kolom === 2) {
+                $html .= '</tr>';
+                $kolom = 0;
+            }
+        }
+
+        if ($kolom === 1) {
+            $html .= '<td class="kartu" style="border:none;"></td></tr>';
+        }
+
+        $html .= '</table>';
+        $html .= '<footer style="position:fixed;bottom:0;width:100%;font-size:8px;color:#777;text-align:center;">'
+            . 'E-Belajar SDK Bombo &mdash; ' . date('d/m/Y H:i') . ' WITA</footer>';
+        $html .= '</body></html>';
+
+        $options = new Options();
+        $options->set('isRemoteEnabled', false);
+        $options->set('isPhpEnabled', false);
+        $options->set('defaultFont', 'DejaVu Sans');
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        return $dompdf->output();
+    }
+
+    /**
      * Membuat berkas PDF dari daftar data (dicetak pada halaman akun).
      *
      * @param list<string>           $judulKolom

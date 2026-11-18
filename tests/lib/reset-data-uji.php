@@ -70,6 +70,10 @@ if (isset($ids[1])) {
 // Hapus sisa kelas uji.
 $koneksi->query("DELETE FROM kelas WHERE nama = '99'");
 
+// Hapus sisa siswa uji Fase 3 beserta akunnya agar pengujian dapat diulang.
+$koneksi->query("DELETE FROM siswa WHERE nisn = '0099999111'");
+$koneksi->query("DELETE FROM users WHERE username = '0099999111'");
+
 // Hapus sisa data uji Fase 8: kategori kelayakan dan cadangan basis data.
 $koneksi->query("DELETE FROM kategori_kelayakan WHERE nama LIKE 'UJI8%'");
 

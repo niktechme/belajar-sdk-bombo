@@ -62,10 +62,22 @@ $nilai = fn (string $kolom, $cadangan = '') => old($kolom, $akun[$kolom] ?? $cad
 
                 <div class="form-group col-md-4">
                     <label for="password">Kata Sandi</label>
-                    <input type="password" class="form-control" id="password" name="password" maxlength="255"
-                           placeholder="<?= $akun === null ? 'Kosongkan untuk membuat acak' : 'Kosongkan bila tidak diubah' ?>">
+                    <div class="input-group input-group-sandi">
+                        <input type="password" class="form-control" id="password" name="password" maxlength="255"
+                               autocomplete="new-password"
+                               placeholder="<?= $akun === null ? 'Kosongkan untuk membuat acak' : 'Kosongkan bila tidak diubah' ?>">
+                        <div class="input-group-append">
+                            <button type="button" class="btn btn-outline-secondary toggle-sandi"
+                                    data-toggle-sandi data-target="password"
+                                    aria-label="Tampilkan kata sandi" aria-pressed="false"
+                                    title="Tampilkan kata sandi">
+                                <i class="fas fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
                     <small class="form-text text-muted">
                         <?= $akun === null ? 'Bila dikosongkan, sistem membuat kata sandi acak.' : 'Pengguna wajib mengganti kata sandi yang baru.' ?>
+                        Minimal 8 karakter; untuk staf wajib memuat huruf dan angka serta tidak boleh kata sandi umum.
                     </small>
                 </div>
             </div>

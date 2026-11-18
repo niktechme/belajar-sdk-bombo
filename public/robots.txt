@@ -1,2 +1,21 @@
+# robots.txt E-Belajar SDK Bombo
+#
+# Halaman landing boleh diindeks. Seluruh area internal, autentikasi,
+# dan berkas unggahan pengguna tidak boleh diindeks.
+
 User-agent: *
-Disallow: 
+Disallow: /admin/
+Disallow: /guru/
+Disallow: /siswa/
+Disallow: /penilai/
+Disallow: /login
+Disallow: /logout
+Disallow: /ganti-password
+Disallow: /kredensial/
+Disallow: /uploads/
+
+Allow: /$
+Allow: /assets/
+
+# Setelah domain final diketahui, aktifkan baris berikut:
+# Sitemap: https://<domain-sekolah>/sitemap.xml

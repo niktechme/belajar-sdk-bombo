@@ -29,6 +29,16 @@ defined('SHOW_DEBUG_BACKTRACE') || define('SHOW_DEBUG_BACKTRACE', true);
 
 /*
  |--------------------------------------------------------------------------
+ | SUPPORT PATH
+ |--------------------------------------------------------------------------
+ | CodeIgniter menambahkan namespace Tests\Support saat lingkungan testing.
+ | Konstanta ini diperlukan juga ketika perintah `php spark` dijalankan pada
+ | lingkungan testing (misalnya migrasi dan seeder basis data uji).
+ */
+defined('SUPPORTPATH') || define('SUPPORTPATH', rtrim(TESTPATH, '\\/') . DIRECTORY_SEPARATOR . '_support' . DIRECTORY_SEPARATOR);
+
+/*
+ |--------------------------------------------------------------------------
  | DEBUG MODE
  |--------------------------------------------------------------------------
  | Debug mode is an experimental flag that can allow changes throughout

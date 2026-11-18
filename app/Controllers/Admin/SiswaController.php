@@ -6,9 +6,11 @@ use App\Controllers\BaseController;
 use App\Models\KelasModel;
 use App\Models\PercobaanModel;
 use App\Models\SiswaModel;
+use App\Models\UsersModel;
 use App\Services\AkunService;
 use App\Services\EksporService;
 use App\Services\ImporExcelService;
+use App\Services\KredensialService;
 use App\Services\UnggahService;
 use CodeIgniter\HTTP\ResponseInterface;
 use RuntimeException;
@@ -89,9 +91,14 @@ class SiswaController extends BaseController
         $this->model->insert($data);
 
         if ($akun !== null) {
-            return redirect()
-                ->to(route_to('admin.siswa'))
-                ->with('success', 'Data siswa berhasil ditambahkan. Akun pengguna: ' . $akun['username'] . ' dengan kata sandi awal ' . $akun['password'] . '.');
+            $token = (new KredensialService())->simpan('Akun Siswa Baru', [[
+                'nama'     => (string) $data['nama_lengkap'],
+                'username' => (string) $akun['username'],
+                'password' => (string) $akun['password'],
+                'peran'    => 'siswa',
+            ]]);
+
+            return redirect()->to(route_to('admin.kredensial', $token));
         }
 
         return redirect()
@@ -258,10 +265,16 @@ class SiswaController extends BaseController
         }
 
         $hasil = (new AkunService())->resetPassword((int) $siswa['user_id']);
+        $akun  = (new UsersModel())->find((int) $siswa['user_id']);
 
-        return redirect()
-            ->to(route_to('admin.siswa'))
-            ->with('success', 'Kata sandi ' . $siswa['nama_lengkap'] . ' telah diatur ulang. Kata sandi baru: ' . $hasil['password'] . ($hasil['wajib_ganti'] ? ' (pengguna wajib menggantinya pada login berikutnya).' : '.'));
+        $token = (new KredensialService())->simpan('Kata Sandi Siswa Diatur Ulang', [[
+            'nama'     => (string) $siswa['nama_lengkap'],
+            'username' => (string) ($akun['username'] ?? ''),
+            'password' => (string) $hasil['password'],
+            'peran'    => 'siswa',
+        ]]);
+
+        return redirect()->to(route_to('admin.kredensial', $token));
     }
 
     /**

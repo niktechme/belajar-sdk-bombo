@@ -2,65 +2,56 @@
 /**
  * Koneksi basis data untuk skrip pembantu pengujian.
  *
- * Nilai koneksi diambil dari variabel lingkungan sistem, kemudian dari
- * berkas `.env` pada akar proyek.
+ * Koneksi HANYA boleh menuju basis data uji yang ditetapkan pada
+ * `.env.testing` (grup `database.tests`). Berkas ini menolak berjalan
+ * bila basis data bukan basis data uji.
  */
 
+require_once __DIR__ . '/lingkungan-uji.php';
+
 /**
- * Mengambil nilai konfigurasi: variabel lingkungan lebih dahulu,
- * kemudian berkas .env pada akar proyek.
+ * Mengambil nilai konfigurasi uji.
  */
 function nilaiLingkungan(string $nama, string $cadangan = ''): string
 {
-    foreach ([$_ENV[$nama] ?? null, $_SERVER[$nama] ?? null, getenv($nama)] as $kandidat) {
-        if (is_string($kandidat) && $kandidat !== '') {
-            return $kandidat;
-        }
-    }
-
-    $berkas = dirname(__DIR__, 2) . '/.env';
-
-    if (is_file($berkas)) {
-        foreach (file($berkas) as $baris) {
-            $baris = trim($baris);
-
-            if ($baris === '' || str_starts_with($baris, '#') || ! str_contains($baris, '=')) {
-                continue;
-            }
-
-            [$kunci, $isi] = explode('=', $baris, 2);
-            $kunci = trim($kunci);
-            $isi   = trim(trim($isi), "\"'");
-
-            if ($kunci === $nama) {
-                return $isi;
-            }
-        }
-    }
-
-    return $cadangan;
+    return nilaiUji($nama, $cadangan);
 }
 
 /**
- * Membuka koneksi ke basis data aplikasi.
+ * Membuka koneksi ke basis data uji.
  */
 function koneksiBasisData(): mysqli
 {
-    $hostname = nilaiLingkungan('database.default.hostname', '127.0.0.1');
-    $username = nilaiLingkungan('database.default.username', 'root');
-    $password = nilaiLingkungan('database.default.password', '');
-    $database = nilaiLingkungan('database.default.database', 'ebelajar_sdk_bombo');
+    muatLingkunganUji();
+
+    $hostname = nilaiUji('database.tests.hostname', '127.0.0.1');
+    $username = nilaiUji('database.tests.username', '');
+    $password = nilaiUji('database.tests.password', '');
+    $database = nilaiUji('database.tests.database');
+    $port     = (int) nilaiUji('database.tests.port', '3306');
+
+    pastikanNamaBasisDataUji($database);
 
     mysqli_report(MYSQLI_REPORT_OFF);
-    $koneksi = @new mysqli($hostname, $username, $password, $database);
+    $koneksi = @new mysqli($hostname, $username, $password, $database, $port);
 
     if ($koneksi->connect_errno) {
-        fwrite(STDERR, "Tidak dapat terhubung ke basis data: {$koneksi->connect_error}\n");
+        fwrite(STDERR, "Tidak dapat terhubung ke basis data uji: {$koneksi->connect_error}\n");
 
         exit(2);
     }
 
     $koneksi->set_charset('utf8mb4');
+
+    // Pemeriksaan terakhir: pastikan server benar-benar memakai basis data uji.
+    $hasil = $koneksi->query('SELECT DATABASE() AS nama');
+    $nama  = $hasil instanceof mysqli_result ? (string) ($hasil->fetch_assoc()['nama'] ?? '') : '';
+
+    if ($nama !== $database) {
+        fwrite(STDERR, "PENGUJIAN DIHENTIKAN: koneksi terhubung ke basis data '{$nama}', seharusnya '{$database}'.\n");
+
+        exit(3);
+    }
 
     return $koneksi;
 }

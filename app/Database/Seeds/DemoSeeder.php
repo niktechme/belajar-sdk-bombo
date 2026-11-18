@@ -13,6 +13,7 @@ use CodeIgniter\Database\Seeder;
  *     php spark demo:bersihkan
  *
  * Isi:
+ * - Satu akun administrator demo (is_demo = 1)
  * - Data guru dan siswa beserta akunnya
  * - Data pengampu guru
  * - Materi pembelajaran dan bank soal beserta opsi jawaban
@@ -30,6 +31,7 @@ class DemoSeeder extends Seeder
             return;
         }
 
+        $this->call('DemoAdminSeeder');
         $this->call('GuruSiswaSeeder');
         $this->call('PengampuSeeder');
         $this->call('MateriSoalSeeder');

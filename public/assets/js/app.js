@@ -322,6 +322,84 @@
         };
     };
 
+    /* ---------------------------------------------------------------- */
+    /* Tampil/sembunyi kata sandi                                        */
+    /*                                                                  */
+    /* Tombol memakai <button type="button"> dengan atribut             */
+    /* data-toggle-sandi dan data-target berisi id input sandi.         */
+    /* Tanpa onclick sebaris agar kompatibel dengan CSP.                 */
+    /* ---------------------------------------------------------------- */
+    var labelTampilSandi    = 'Tampilkan kata sandi';
+    var labelSembunyiSandi  = 'Sembunyikan kata sandi';
+
+    function perbaruiTombolSandi(tombol, tampil) {
+        var ikon = tombol.querySelector('i');
+
+        tombol.setAttribute('aria-pressed', tampil ? 'true' : 'false');
+        tombol.setAttribute('title', tampil ? labelSembunyiSandi : labelTampilSandi);
+        tombol.setAttribute('aria-label', tampil ? labelSembunyiSandi : labelTampilSandi);
+
+        if (ikon) {
+            ikon.classList.toggle('fa-eye', !tampil);
+            ikon.classList.toggle('fa-eye-slash', tampil);
+        }
+    }
+
+    /**
+     * Mengembalikan seluruh input sandi pada cakupan tertentu ke kondisi
+     * tersembunyi. Dipanggil saat formulir dikirim dan saat halaman
+     * dipulihkan dari cache peramban (pageshow).
+     */
+    eBelajar.sembunyikanSandi = function (scope) {
+        var akar   = scope || document;
+        var tombol = akar.querySelectorAll('[data-toggle-sandi]');
+
+        for (var i = 0; i < tombol.length; i++) {
+            var input = document.getElementById(tombol[i].getAttribute('data-target'));
+
+            if (input && input.type === 'text') {
+                input.type = 'password';
+            }
+
+            perbaruiTombolSandi(tombol[i], false);
+        }
+    };
+
+    $(document).on('click', '[data-toggle-sandi]', function (event) {
+        event.preventDefault();
+
+        var tombol = this;
+        var input  = document.getElementById(tombol.getAttribute('data-target'));
+
+        if (!input) {
+            return;
+        }
+
+        var tampil = input.type === 'password';
+
+        input.type = tampil ? 'text' : 'password';
+        perbaruiTombolSandi(tombol, tampil);
+
+        // Fokus tetap di input dan kursor berada di akhir teks.
+        input.focus();
+
+        var akhir = input.value.length;
+
+        try {
+            input.setSelectionRange(akhir, akhir);
+        } catch (e) {
+            // Tipe input tertentu tidak mendukung setSelectionRange.
+        }
+    });
+
+    $(document).on('submit', 'form', function () {
+        eBelajar.sembunyikanSandi(this);
+    });
+
+    $(window).on('pageshow', function () {
+        eBelajar.sembunyikanSandi(document);
+    });
+
     window.eBelajar = eBelajar;
 
     /* ---------------------------------------------------------------- */

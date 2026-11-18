@@ -46,13 +46,13 @@ if ($berhasil.Location -like '*ganti-password*') {
     # Ganti kata sandi dengan kata sandi lama salah.
     $halaman = Invoke-Http 'GET' "$script:BaseUrl/ganti-password" $null $cookiesAdmin
     $token   = Ambil-Token $halaman.Html
-    $salah   = Invoke-Http 'POST' "$script:BaseUrl/ganti-password" @{ password_lama = 'salah'; password_baru = 'admin1234'; password_konfirmasi = 'admin1234'; csrf_token_name = $token } $cookiesAdmin
+    $salah   = Invoke-Http 'POST' "$script:BaseUrl/ganti-password" @{ password_lama = 'salah'; password_baru = 'UjiAdmin2026'; password_konfirmasi = 'UjiAdmin2026'; csrf_token_name = $token } $cookiesAdmin
     Uji-Cek 'Ganti kata sandi ditolak bila kata sandi lama salah' (($salah.Status -eq 302 -or $salah.Status -eq 303) -and ($salah.Location -like '*ganti-password*')) "(status $($salah.Status))"
 
     # Ganti kata sandi berhasil.
     $halaman = Invoke-Http 'GET' "$script:BaseUrl/ganti-password" $null $cookiesAdmin
     $token   = Ambil-Token $halaman.Html
-    $ganti   = Invoke-Http 'POST' "$script:BaseUrl/ganti-password" @{ password_lama = 'admin123'; password_baru = 'admin1234'; password_konfirmasi = 'admin1234'; csrf_token_name = $token } $cookiesAdmin
+    $ganti   = Invoke-Http 'POST' "$script:BaseUrl/ganti-password" @{ password_lama = 'admin123'; password_baru = 'UjiAdmin2026'; password_konfirmasi = 'UjiAdmin2026'; csrf_token_name = $token } $cookiesAdmin
     Uji-Cek 'Ganti kata sandi berhasil' (($ganti.Status -eq 302 -or $ganti.Status -eq 303) -and ($ganti.Location -like '*admin*')) "(lokasi $($ganti.Location))"
 } else {
     Uji-Cek 'Login admin berhasil -> dasbor admin' (($berhasil.Status -eq 302 -or $berhasil.Status -eq 303) -and ($berhasil.Location -like '*admin*')) "(lokasi $($berhasil.Location))"
@@ -138,3 +138,4 @@ Uji-Cek 'Sesi ditolak setelah akun dinonaktifkan' ((($nonaktif.Status -eq 302) -
 & php "$PSScriptRoot\lib\reset-data-uji.php" | Out-Null
 
 Selesai-Uji
+

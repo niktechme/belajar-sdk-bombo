@@ -21,8 +21,12 @@ class ContentSecurityPolicy extends BaseConfig
 
     /**
      * Default CSP report context
+     *
+     * Produksi memakai mode laporan (report-only) agar pelanggaran CSP
+     * tercatat tanpa memblokir aset yang belum dipetakan. Setelah seluruh
+     * sumber daya dipetakan, nilai ini dapat diubah menjadi false.
      */
-    public bool $reportOnly = false;
+    public bool $reportOnly = true;
 
     /**
      * Specifies a URL where a browser will send reports

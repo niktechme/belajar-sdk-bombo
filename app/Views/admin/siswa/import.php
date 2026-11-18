@@ -161,6 +161,23 @@
                         </tbody>
                     </table>
                 </div>
+
+                <?php
+                $kartuLogin = array_map(static fn (array $akun): array => [
+                    'nama'     => (string) $akun['nama'],
+                    'username' => (string) $akun['username'],
+                    'password' => (string) $akun['password'],
+                    'peran'    => 'siswa',
+                ], $hasil['akun']);
+                ?>
+                <form action="<?= route_to('admin.kredensial.pdf') ?>" method="post" target="_blank" class="mt-3">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="judul" value="Akun Siswa Baru">
+                    <input type="hidden" name="daftar" value="<?= esc(json_encode($kartuLogin, JSON_UNESCAPED_UNICODE), 'attr') ?>">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-file-pdf mr-1"></i> Unduh Kartu Login (PDF)
+                    </button>
+                </form>
             <?php endif; ?>
         </div>
     </div>

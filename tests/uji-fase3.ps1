@@ -102,7 +102,7 @@ if ($baris -and ($baris -match 'admin/kelas/hapus/1') -and ($baris -match 'csrf_
 $halaman = Invoke-Http 'GET' "$script:BaseUrl/admin/siswa/tambah" $null $cookies
 $token   = Ambil-Token $halaman.Html
 $simpan  = Invoke-Http 'POST' "$script:BaseUrl/admin/siswa" @{ nisn = '0099999111'; nis = 'S-911'; nama_lengkap = 'Siswa Uji Validasi'; kelas_id = '1'; jenis_kelamin = 'L'; tempat_lahir = 'Bombo'; tanggal_lahir = '2015-01-01'; alamat = 'Bombo'; no_hp = ''; buat_akun = '1'; csrf_token_name = $token } $cookies
-Uji-Cek 'Simpan data siswa baru (validasi model)' (($simpan.Status -eq 302 -or $simpan.Status -eq 303) -and ($simpan.Location -like '*admin/siswa*')) "(status $($simpan.Status))"
+Uji-Cek 'Simpan data siswa baru (validasi model)' (($simpan.Status -eq 302 -or $simpan.Status -eq 303) -and ($simpan.Location -like '*admin/kredensial*')) "(status $($simpan.Status), lokasi $($simpan.Location))"
 
 $respons = Invoke-Http 'GET' "$script:BaseUrl/admin/siswa" $null $cookies
 Uji-Cek 'Siswa baru tampil pada daftar' ($respons.Html -like '*Siswa Uji Validasi*')

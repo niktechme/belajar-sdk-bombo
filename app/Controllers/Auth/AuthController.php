@@ -5,6 +5,7 @@ namespace App\Controllers\Auth;
 use App\Controllers\BaseController;
 use App\Models\UsersModel;
 use App\Services\AktivitasService;
+use App\Services\KebijakanSandiService;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -161,7 +162,16 @@ class AuthController extends BaseController
                 ->with('error', 'Kata sandi lama tidak sesuai.');
         }
 
-        $hashBaru = password_hash((string) $this->request->getPost('password_baru'), PASSWORD_DEFAULT);
+        $sandiBaru = (string) $this->request->getPost('password_baru');
+        $kesalahan = (new KebijakanSandiService())->kesalahan($sandiBaru, (string) $user['role']);
+
+        if ($kesalahan !== null) {
+            return redirect()
+                ->to(route_to('auth.gantiPassword'))
+                ->with('error', $kesalahan);
+        }
+
+        $hashBaru = password_hash($sandiBaru, PASSWORD_DEFAULT);
 
         $users->update($user['id'], [
             'password_hash'         => $hashBaru,

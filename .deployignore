@@ -1,0 +1,57 @@
+# ---------------------------------------------------------------------
+# Daftar pengecualian paket deploy E-Belajar SDK Bombo
+#
+# Berkas ini dipakai oleh tools/buat-paket-deploy.ps1 dan dapat dipakai
+# langsung oleh rsync:
+#     rsync -av --exclude-from=.deployignore ./ tujan:/
+#
+# Prinsip: yang boleh dikirim ke server HANYA app/, public/, writable/
+# (struktur kosong), vendor/, spark, composer.json, dan composer.lock.
+# ---------------------------------------------------------------------
+
+# Rahasia dan konfigurasi lokal
+.env
+.env.*
+
+# Pengembangan dan pengujian (tidak boleh ada di server produksi)
+/tests/
+/phpunit.dist.xml
+/preload.php
+/docs/
+/tools/
+/builds
+/builds/
+/backups/
+
+# Repositori dan berkas sistem
+.git/
+.gitignore
+.github/
+
+# Isi direktori writable yang bersifat sementara/lokal
+/writable/cache/*
+/writable/logs/*
+/writable/session/*
+/writable/debugbar/*
+/writable/uploads/*
+/writable/backups/*
+/writable/kredensial/*
+
+# Kecualikan berkas penjaga direktori agar struktur tetap ada
+!/writable/cache/index.html
+!/writable/logs/index.html
+!/writable/session/index.html
+!/writable/debugbar/index.html
+!/writable/uploads/index.html
+!/writable/backups/index.html
+!/writable/kredensial/index.html
+
+# Berkas hasil pengujian dan diff lokal
+writable/logs/diff-*.txt
+writable/logs/hasil-uji-*.log
+writable/logs/server-uji*.log
+
+# Berkas OS
+.DS_Store
+Thumbs.db
+desktop.ini

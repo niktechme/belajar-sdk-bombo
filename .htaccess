@@ -1,0 +1,33 @@
+# ---------------------------------------------------------------------
+# Perlindungan tambahan bila document root TIDAK dapat diarahkan ke
+# folder public/.
+#
+# Cara yang benar: arahkan document root Apache ke folder `public/`.
+# Berkas ini adalah lapisan kedua agar berkas sensitif di akar proyek
+# tidak dapat diunduh melalui web.
+# ---------------------------------------------------------------------
+
+Options -Indexes
+
+# Tolak berkas konfigurasi, basis data, log, dan artefak pengembangan.
+<FilesMatch "(^\.env|^\.git|^env$|^spark$|^preload\.php$|^phpunit|^composer\.(json|lock|phar)$|^builds$|\.(sql|log|bak|old|ini|sh|bat|ps1|md)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Tolak seluruh folder internal aplikasi.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^\.git(/|$) - [F,L]
+    RewriteRule ^(app|vendor|writable|tests|tools|docs|backups|builds)(/|$) - [F,L]
+</IfModule>
+
+# Jangan tampilkan daftar isi direktori.
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>

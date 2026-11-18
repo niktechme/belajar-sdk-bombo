@@ -44,7 +44,7 @@ $RECYCLE.BIN/
 .env
 .env.*
 !.env.example
-.env.testing
+!.env.testing.example
 .vagrant
 Vagrantfile
 
@@ -68,6 +68,10 @@ Vagrantfile
 
 /writable/backups/*
 !/writable/backups/index.html
+
+/writable/kredensial/*
+!/writable/kredensial/index.html
+!/writable/kredensial/.htaccess
 
 php_errors.log
 

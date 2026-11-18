@@ -6,23 +6,34 @@ use App\Models\UsersModel;
 use CodeIgniter\Database\Seeder;
 
 /**
- * Seeder data produksi: satu akun administrator.
+ * Seeder data demo: satu akun administrator untuk pengembangan/pengujian.
  *
- * Kata sandi awal administrator dapat diganti melalui menu Pengaturan
- * pada aplikasi. Akun ini ditandai `must_change_password = 1` sehingga
- * administrator diminta mengganti kata sandi pada login pertama.
+ * Akun ini hanya dibuat pada lingkungan development/testing dan ditandai
+ * `is_demo = 1`. Pada instalasi produksi, akun administrator dibuat oleh
+ * pengguna melalui perintah interaktif:
+ *
+ *     php spark user:buat-admin
+ *
+ * Dengan demikian tidak ada akun atau kata sandi bawaan pada produksi.
  */
-class AdminSeeder extends Seeder
+class DemoAdminSeeder extends Seeder
 {
+    use DemoSeederTrait;
+
     public function run()
     {
+        if ($this->stopJikaLingkunganProduksi()) {
+            return;
+        }
+
         $users = new UsersModel();
 
-        if ($users->where('role', 'admin')->countAllResults() > 0) {
+        if ($users->where('username', 'admin')->countAllResults() > 0) {
             return;
         }
 
         $users->insert([
+            'is_demo'              => 1,
             'username'             => 'admin',
             'email'                => 'admin@sdkatolikbombo.sch.id',
             'password_hash'        => password_hash('admin123', PASSWORD_DEFAULT),

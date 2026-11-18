@@ -15,7 +15,10 @@ use CodeIgniter\Database\Seeder;
  * - Batas kategori kelayakan angket
  * - Kelas 1 sampai 6
  * - Mata pelajaran
- * - Satu akun administrator
+ *
+ * Seeder ini TIDAK membuat akun pengguna. Akun administrator dibuat
+ * oleh pengguna melalui perintah interaktif `php spark user:buat-admin`
+ * sehingga tidak ada kata sandi bawaan pada basis data produksi.
  */
 class ProduksiSeeder extends Seeder
 {
@@ -25,6 +28,5 @@ class ProduksiSeeder extends Seeder
         $this->call('TahunAjaranSeeder');
         $this->call('KategoriKelayakanSeeder');
         $this->call('KelasMapelSeeder');
-        $this->call('AdminSeeder');
     }
 }

@@ -366,16 +366,21 @@ cek('Indeks materi_urutan_index tersedia', $kolomIndeks === 3, 'kolom indeks ' .
 // ---------------------------------------------------------------------------
 // Hasil.
 // ---------------------------------------------------------------------------
+$jumlahGagal = count($masalah);
+
 if ($masalah === []) {
     echo 'Seluruh pemeriksaan skema Fase 5 lulus (' . $jumlahCek . ' pemeriksaan).' . PHP_EOL;
+    echo 'Total pemeriksaan: ' . $jumlahCek . ', gagal: ' . $jumlahGagal . PHP_EOL;
 
     exit(0);
 }
 
-echo 'MASALAH SKEMA (' . $jumlahCek . ' pemeriksaan, ' . count($masalah) . ' gagal):' . PHP_EOL;
+echo 'MASALAH SKEMA (' . $jumlahCek . ' pemeriksaan, ' . $jumlahGagal . ' gagal):' . PHP_EOL;
 
 foreach ($masalah as $m) {
     echo '  - ' . $m . PHP_EOL;
 }
+
+echo 'Total pemeriksaan: ' . $jumlahCek . ', gagal: ' . $jumlahGagal . PHP_EOL;
 
 exit(1);

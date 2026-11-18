@@ -74,30 +74,35 @@ Buka `http://localhost:8080/` pada browser.
 
 | Jenis | Seeder | Isi |
 |---|---|---|
-| Produksi | `ProduksiSeeder` | Profil sekolah, tahun ajaran, kategori kelayakan, kelas 1–6, mata pelajaran, akun administrator |
-| Demo | `DemoSeeder` | Guru, siswa, materi, soal, kuis, KKTP, pengampu, angket beserta responden contoh |
+| Produksi | `ProduksiSeeder` | Profil sekolah, tahun ajaran, kategori kelayakan, kelas 1–6, mata pelajaran |
+| Demo | `DemoSeeder` | Akun administrator demo, guru, siswa, materi, soal, kuis, KKTP, pengampu, angket beserta responden contoh |
 
-Seluruh baris yang dibuat `DemoSeeder` ditandai `is_demo = 1`. Perintah berikut hanya
-menghapus baris bertanda tersebut, sehingga data asli (hasil impor guru/siswa dan data
-penelitian) tidak pernah tersentuh:
+`ProduksiSeeder` **tidak membuat akun pengguna**. Setelah migrasi dan seeder,
+akun administrator dibuat secara interaktif oleh pengelola server:
 
 ```bash
-php spark demo:bersihkan          # menampilkan konfirmasi
-php spark demo:bersihkan ya       # langsung menghapus
-php spark demo:bersihkan --force  # tanpa konfirmasi
+php spark migrate
+php spark db:seed ProduksiSeeder
+php spark user:buat-admin
 ```
 
-## Akun Percobaan (hasil seeder)
+Seluruh baris yang dibuat `DemoSeeder` ditandai `is_demo = 1`. Perintah berikut
+hanya menghapus baris bertanda tersebut, sehingga data asli (hasil impor
+guru/siswa dan data penelitian) tidak pernah tersentuh:
 
-| Nama Pengguna | Kata Sandi | Peran |
-|---|---|---|
-| `admin` | `admin123` | Administrator (wajib mengganti kata sandi saat login pertama) |
-| `guru1`, `guru2` | `guru123` | Guru (wajib mengganti kata sandi saat login pertama) |
-| `siswa1` … `siswa4` | `siswa123` | Siswa (Kelas 1, kata sandi awal mudah diketik) |
-| `penilai1`, `penilai2` | `penilai123` | Penilai (wajib mengganti kata sandi saat login pertama) |
+```bash
+php spark demo:bersihkan --dry-run   # pratinjau jumlah baris, tanpa menghapus
+php spark demo:bersihkan             # pratinjau + konfirmasi
+php spark demo:bersihkan --force     # tanpa konfirmasi (setelah pratinjau)
+```
 
-> Kata sandi disimpan dengan `password_hash(..., PASSWORD_DEFAULT)`. Ganti seluruh
-> kata sandi ini sebelum aplikasi digunakan pada uji coba sesungguhnya.
+## Akun Demo (khusus development/testing)
+
+`DemoSeeder` membuat akun contoh (administrator, guru, siswa, dan penilai)
+hanya pada lingkungan development/testing. Kredensial bawaan tidak
+dicantumkan pada dokumentasi ini dan **tidak boleh dipakai pada produksi**.
+Gunakan `php spark user:reset-sandi` bila perlu mengatur ulang kata sandi
+akun demo.
 
 ## Alur Kata Sandi (Keamanan)
 
@@ -105,13 +110,17 @@ php spark demo:bersihkan --force  # tanpa konfirmasi
    acak di memori, menyimpannya **sebagai hash** (`PASSWORD_DEFAULT`) pada tabel
    `users`, dan mengembalikannya ke pemanggil. Kata sandi asli tidak pernah
    ditulis ke tabel mana pun dan tidak pernah ditulis ke berkas log.
-2. **Penayangan**: kata sandi baru ditampilkan **satu kali** melalui flash message
-   (disimpan sementara pada session), lalu terhapus otomatis setelah dibaca.
-3. **Reset kata sandi** oleh administrator: alur sama — hash baru disimpan, kata sandi
-   ditampilkan satu kali melalui flash message.
+2. **Penayangan**: kata sandi baru ditampilkan **satu kali** pada halaman
+   kredensial khusus (token sesi berumur 15 menit). Halaman tersebut juga
+   menyediakan **kartu login PDF** untuk dibagikan kepada pengguna.
+3. **Reset kata sandi** oleh administrator: alur sama — hash baru disimpan dan
+   kredensial ditampilkan satu kali pada halaman kredensial.
 4. **Cetak daftar akun**: berkas PDF dan Excel daftar akun **tidak memuat kata sandi**
    sama sekali. Daftar hanya berisi nama pengguna, nama lengkap, peran, dan status.
-5. **Wajib ganti kata sandi** mengikuti peran (pengaturan `wajib_ganti_sandi_*`):
+5. **Kebijakan sandi**: staf (admin, guru, penilai) minimal 8 karakter, wajib
+   memuat huruf dan angka, serta tidak boleh kata sandi umum. Siswa memakai kata
+   sandi acak huruf kecil + angka yang mudah diketik.
+6. **Wajib ganti kata sandi** mengikuti peran (pengaturan `wajib_ganti_sandi_*`):
    admin, guru, dan penilai wajib mengganti; siswa tidak wajib (dapat diaktifkan
    administrator melalui menu Pengaturan pada Fase 8).
 
@@ -280,10 +289,24 @@ tetap konsisten walaupun data kuis berubah.
 Skrip uji otomatis berada pada folder `tests/` dan dapat dijalankan ulang dengan satu
 perintah. Hasilnya dapat dipakai sebagai bukti pengujian pada Bab IV.
 
+Sebelum menjalankan pertama kali, salin contoh konfigurasi uji. Berkas
+`.env.testing` tidak disimpan di repositori karena dapat berisi kredensial
+basis data lokal:
+
+```powershell
+Copy-Item .env.testing.example .env.testing
+# lalu isi placeholder <user_uji>, <sandi_uji>, dan <kunci_enkripsi_uji>
+```
+
 ```bash
-# Prasyarat: server pengembangan berjalan (php spark serve)
+# Prasyarat: PHP, MySQL, dan .env.testing yang sudah diisi
 powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1
 ```
+
+`tests/run-tests.ps1` hanya memakai basis data uji berakhiran `_test`,
+menolak berjalan bila `database.defaultGroup` bukan `tests`, dan mencetak
+tabel ringkasan otomatis (nama skrip, jumlah pemeriksaan, gagal, status,
+serta total) di akhir proses.
 
 | Skrip | Fase | Cakupan |
 |---|---|---|

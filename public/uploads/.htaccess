@@ -1,7 +1,11 @@
 # Aturan Keamanan Folder Unggahan
+#
+# Larangan eksekusi PHP berlaku untuk Apache dengan mod_php maupun
+# PHP-FPM/CGI. Blok <FilesMatch> tetap bekerja tanpa mod_php karena
+# menolak berkas berdasarkan namanya, bukan berdasarkan handler PHP.
 
 # Menjalankan berkas skrip di dalam folder unggahan tidak diperbolehkan.
-<FilesMatch "\.(php|phtml|php3|php4|php5|php7|phps|phar|cgi|pl|py|sh)$">
+<FilesMatch "\.(php[0-9]?|phtml|pht|phps|phar|cgi|pl|py|sh|shtml)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -13,6 +17,32 @@
 
 # Mematikan listing isi direktori.
 Options -Indexes
+
+# Jangan pernah mengeksekusi berkas di folder unggahan pada Apache dengan
+# mod_php. Pada PHP-FPM/CGI, direktif php_flag tidak dikenal; karena itu
+# setiap blok dibungkus pengecekan modul agar .htaccess tidak menghasilkan
+# galat 500. Larangan utama tetap <FilesMatch> di atas.
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+# Lepas handler dan tipe MIME untuk berkas skrip. Direktif ini hanya
+# tersedia bila mod_mime dimuat.
+<IfModule mod_mime.c>
+    RemoveHandler .php .php3 .php4 .php5 .php7 .php8 .phtml .pht .phps .phar .cgi .pl .py .sh .shtml
+    RemoveType .php .php3 .php4 .php5 .php7 .php8 .phtml .pht .phps .phar .cgi .pl .py .sh .shtml
+</IfModule>
+
+# Cegah peramban menebak tipe konten berkas unggahan.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>
 
 # Halaman kosong untuk mencegah listing direktori.
 <IfModule mod_autoindex.c>
