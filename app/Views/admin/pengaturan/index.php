@@ -6,8 +6,10 @@
  * @var array  $pengaturan
  * @var array  $kategori
  */
-$tabAktif = session()->getFlashdata('tab_aktif') ?: 'profil';
-$logo     = (string) ($pengaturan['logo'] ?? '');
+$tabAktif    = session()->getFlashdata('tab_aktif') ?: 'profil';
+$logo        = (string) ($pengaturan['logo'] ?? '');
+$logoKustom  = $logo !== '' && is_file(FCPATH . $logo);
+$logoUrl     = app_logo_url();
 $nilai    = fn (string $kolom, string $bawaan = '') => (string) old($kolom, $pengaturan[$kolom] ?? $bawaan);
 $peran    = [
     'admin'   => 'Administrator',
@@ -115,11 +117,10 @@ Pengaturan Aplikasi
                             <div class="form-group">
                                 <label for="logo">Logo Sekolah</label>
                                 <div class="border rounded p-3 text-center mb-2 bg-light">
-                                    <?php if ($logo !== '') : ?>
-                                        <img src="<?= base_url($logo) ?>" alt="Logo sekolah" class="img-fluid"
-                                             style="max-height: 160px;">
-                                    <?php else : ?>
-                                        <span class="text-muted"><i class="fas fa-image fa-3x d-block mb-2"></i>Belum ada logo resmi</span>
+                                    <img src="<?= esc($logoUrl, 'attr') ?>" alt="Logo sekolah" class="img-fluid"
+                                         style="max-height: 160px;">
+                                    <?php if (! $logoKustom) : ?>
+                                        <div class="small text-muted mt-2">Logo bawaan aplikasi</div>
                                     <?php endif; ?>
                                 </div>
                                 <div class="custom-file">
@@ -129,8 +130,8 @@ Pengaturan Aplikasi
                                 </div>
                                 <small class="form-text text-muted">
                                     JPG, PNG, atau WEBP maksimal 2 MB. Unggah logo resmi sekolah di sini;
-                                    logo dipakai pada landing page, halaman masuk, dan favicon. Selama belum
-                                    diunggah, halaman publik memakai ikon sementara.
+                                    logo dipakai pada landing page dan halaman masuk. Selama belum
+                                    diunggah, logo bawaan aplikasi dipakai.
                                 </small>
 
                                 <?php if ($logo !== '') : ?>

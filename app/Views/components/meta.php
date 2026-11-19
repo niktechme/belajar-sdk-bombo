@@ -23,8 +23,7 @@ if ($deskripsi === '') {
         . '. Materi, latihan, dan hasil belajar dalam satu tempat.';
 }
 
-$logo   = logo_sekolah_url();
-$gambar = $logo ?? base_url('assets/img/favicon.svg');
+$gambar = app_logo_url();
 $alamat = current_url();
 ?>
 <meta name="description" content="<?= esc($deskripsi, 'attr') ?>">
@@ -41,9 +40,5 @@ $alamat = current_url();
 <meta name="twitter:title" content="<?= esc($judulPenuh, 'attr') ?>">
 <meta name="twitter:description" content="<?= esc($deskripsi, 'attr') ?>">
 
-<?php if ($logo !== null) : ?>
-    <link rel="icon" href="<?= esc($logo, 'attr') ?>">
-    <link rel="apple-touch-icon" href="<?= esc($logo, 'attr') ?>">
-<?php else : ?>
-    <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/img/favicon.svg') ?>">
-<?php endif; ?>
+<link rel="icon" type="image/svg+xml" href="<?= base_url('assets/img/favicon.svg') ?>">
+<link rel="apple-touch-icon" href="<?= esc($gambar, 'attr') ?>">

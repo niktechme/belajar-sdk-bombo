@@ -43,7 +43,7 @@ foreach (menu_items(current_role()) as $grupHeader) {
     <meta name="csrf-token-name" content="<?= esc(csrf_token()) ?>">
     <meta name="csrf-token" content="<?= esc(csrf_hash()) ?>">
     <meta name="base-url" content="<?= esc(base_url()) ?>">
-    <title><?= esc($pageTitle ?? 'Beranda') ?> | E-Belajar SDK Bombo</title>
+    <title><?= esc($pageTitle ?? 'Beranda') ?> | <?= esc(app_name()) ?></title>
 
     <!-- Font Awesome -->
     <link rel="stylesheet" href="<?= base_url('assets/plugins/fontawesome/css/all.min.css') ?>">
@@ -114,8 +114,9 @@ foreach (menu_items(current_role()) as $grupHeader) {
     <!-- ============ SIDEBAR ============ -->
     <aside class="main-sidebar sidebar-dark-primary elevation-4">
         <a href="<?= base_url() ?>" class="brand-link">
-            <span class="brand-mark"><i class="fas fa-graduation-cap"></i></span>
-            <span class="brand-text font-weight-light">E-Belajar SDK Bombo</span>
+            <img src="<?= esc(app_logo_url(), 'attr') ?>" alt="Logo <?= esc(nama_sekolah(), 'attr') ?>"
+                 class="brand-logo">
+            <span class="brand-text font-weight-light"><?= esc(app_name()) ?></span>
         </a>
         <div class="sidebar">
             <?= view('components/sidebar') ?>

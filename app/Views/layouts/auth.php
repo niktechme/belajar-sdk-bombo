@@ -5,7 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title><?= esc(trim((string) ($pageTitle ?? 'Masuk'))) ?> | E-Belajar SDK Bombo</title>
+    <title><?= esc(trim((string) ($pageTitle ?? 'Masuk'))) ?> | <?= esc(app_name()) ?></title>
 
     <?= view('components/meta', [
         'pageTitle'     => $pageTitle ?? 'Masuk',
@@ -23,7 +23,7 @@
                 <?= view('components/logo') ?>
             </span>
             <strong><?= esc(nama_sekolah()) ?></strong>
-            <span>E-Belajar SDK Bombo</span>
+            <span class="auth-nama-aplikasi"><?= esc(app_name()) ?></span>
         </div>
 
         <div class="auth-panel">

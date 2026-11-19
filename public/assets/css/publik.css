@@ -468,7 +468,7 @@ h3 {
 
 .auth-kartu {
     width: 100%;
-    max-width: 430px;
+    max-width: 400px;
 }
 
 .auth-identitas {
@@ -481,9 +481,10 @@ h3 {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 66px;
-    height: 66px;
-    margin-bottom: 0.65rem;
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 0.75rem;
+    padding: 6px;
     border-radius: 18px;
     background: #fff;
     color: var(--eb-primary);
@@ -493,13 +494,13 @@ h3 {
 .auth-logo img {
     width: 100%;
     height: 100%;
-    border-radius: 18px;
+    border-radius: 12px;
     object-fit: contain;
 }
 
 .auth-logo svg {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
 }
 
 .auth-identitas strong {
@@ -507,7 +508,7 @@ h3 {
     font-size: 1.12rem;
 }
 
-.auth-identitas span {
+.auth-nama-aplikasi {
     display: block;
     color: rgba(255, 255, 255, 0.88);
     font-size: 0.88rem;
@@ -796,6 +797,19 @@ h3 {
 }
 
 @media (max-width: 480px) {
+    .auth-halaman {
+        padding: 1.25rem 0.75rem;
+    }
+
+    .auth-panel {
+        padding: 1.4rem 1rem;
+    }
+
+    .auth-logo {
+        width: 76px;
+        height: 76px;
+    }
+
     .publik-header .wadah {
         flex-wrap: wrap;
         padding-top: 0.55rem;

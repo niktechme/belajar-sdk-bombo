@@ -80,27 +80,87 @@ if (! function_exists('nama_sekolah')) {
     }
 }
 
+if (! function_exists('app_setting')) {
+    /**
+     * Satu kolom tabel `pengaturan` (seluruh kolom, bukan hanya profil).
+     *
+     * Nilai dibaca sekali per permintaan. Bila tabel belum tersedia atau
+     * kolom tidak ada, nilai bawaan dikembalikan agar halaman tidak gagal.
+     */
+    function app_setting(string $kolom, string $bawaan = ''): string
+    {
+        static $baris = null;
+        static $terbaca = false;
+
+        if (! $terbaca) {
+            $terbaca = true;
+
+            try {
+                $baris = (new PengaturanModel())->aktif();
+            } catch (Throwable $e) {
+                $baris = null;
+            }
+        }
+
+        if (! is_array($baris) || ! array_key_exists($kolom, $baris)) {
+            return $bawaan;
+        }
+
+        $nilai = trim((string) $baris[$kolom]);
+
+        return $nilai !== '' ? $nilai : $bawaan;
+    }
+}
+
+if (! function_exists('app_name')) {
+    /**
+     * Nama aplikasi yang tampil pada sidebar dan halaman masuk.
+     *
+     * Kolom `nama_aplikasi` bersifat opsional (belum ada pada skema saat
+     * ini). Bila tidak tersedia, nama bawaan aplikasi dipakai.
+     */
+    function app_name(): string
+    {
+        return app_setting('nama_aplikasi', 'E-Belajar SDK Bombo');
+    }
+}
+
+if (! function_exists('app_logo_url')) {
+    /**
+     * URL logo aplikasi yang selalu dapat dipakai.
+     *
+     * Logo unggahan dipakai bila tercatat di pengaturan dan berkasnya masih
+     * ada di server. Selain itu, logo default pada aset publik dipakai agar
+     * sidebar dan halaman masuk tidak pernah kosong. Cache-buster
+     * `?v=filemtime` membuat logo baru langsung tampil setelah diganti.
+     */
+    function app_logo_url(): string
+    {
+        $bawaan = 'assets/img/logo.png';
+        $logo   = str_replace('\\', '/', ltrim(app_setting('logo'), '/'));
+        $jalur  = $bawaan;
+
+        if ($logo !== '' && ! str_contains($logo, '..') && is_file(FCPATH . $logo)) {
+            $jalur = $logo;
+        }
+
+        $berkas = FCPATH . $jalur;
+        $versi  = is_file($berkas) ? filemtime($berkas) : null;
+
+        return base_url($jalur) . ($versi !== false && $versi !== null ? '?v=' . $versi : '');
+    }
+}
+
 if (! function_exists('logo_sekolah_url')) {
     /**
-     * URL logo sekolah bila berkas benar-benar tersedia.
+     * Alias lama untuk app_logo_url().
      *
-     * Logo hanya dipakai setelah operator mengunggahnya melalui menu
-     * Pengaturan. Berkas contoh yang belum dikonfirmasi tidak pernah
-     * dipakai otomatis.
+     * Dipertahankan agar pemanggil lama tetap mendapat fallback logo default
+     * dan cache-buster yang sama.
      */
     function logo_sekolah_url(): ?string
     {
-        $logo = str_replace('\\', '/', ltrim(pengaturan_sekolah('logo'), '/'));
-
-        if ($logo === '' || str_contains($logo, '..')) {
-            return null;
-        }
-
-        if (! is_file(FCPATH . $logo)) {
-            return null;
-        }
-
-        return base_url($logo);
+        return app_logo_url();
     }
 }
 

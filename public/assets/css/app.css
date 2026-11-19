@@ -32,6 +32,73 @@
 .brand-mark-lg { width: 54px; height: 54px; font-size: 1.6rem; }
 .brand-mark-xl { width: 72px; height: 72px; font-size: 2.1rem; }
 
+/* Logo dinamis pada sidebar. */
+.brand-link {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.brand-link .brand-logo {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    padding: 3px;
+    border-radius: 8px;
+    background: #fff;
+    object-fit: contain;
+}
+
+.brand-link .brand-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Pesan flash (alert Bootstrap)                                       */
+/* ------------------------------------------------------------------ */
+/* Bootstrap memuat alert sebagai blok biasa. Tanpa aturan ini, SVG     */
+/* tanpa atribut ukuran melebar mengikuti lebar kontainer.             */
+.alert {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+}
+
+.alert > svg,
+.alert > .alert-icon {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    margin-top: .15rem;
+}
+
+.alert .alert-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.alert.alert-dismissible {
+    padding-right: 3.25rem;
+}
+
+.alert .close {
+    align-self: flex-start;
+    flex: 0 0 auto;
+    padding: .25rem .5rem;
+    margin: -.25rem -.5rem -.25rem 0;
+    color: inherit;
+    opacity: .75;
+}
+
+.alert .close:hover,
+.alert .close:focus {
+    color: inherit;
+    opacity: 1;
+}
+
 /* ------------------------------------------------------------------ */
 /* Halaman publik dan halaman autentikasi                             */
 /* ------------------------------------------------------------------ */
