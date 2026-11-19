@@ -145,6 +145,53 @@
     padding-left: 1.4rem;
 }
 
+/* Video pembelajaran: rasio 16:9, tidak melebar di layar kecil. */
+.student-video {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.student-video-player {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #000;
+}
+
+.student-video-iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.student-video-offline,
+.student-video-kosong {
+    overflow-wrap: anywhere;
+}
+
+@supports not (aspect-ratio: 16 / 9) {
+    .student-video-player {
+        height: 0;
+        padding-bottom: 56.25%;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .student-materi-isi {
+        font-size: 1rem;
+    }
+
+    .student-video-player {
+        border-radius: 8px;
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /* Kotak nilai siswa                                                   */
 /* ------------------------------------------------------------------ */

@@ -123,7 +123,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string
      */
-    public $childSrc = 'self';
+    public $childSrc = ['self', 'https://www.youtube.com', 'https://www.youtube-nocookie.com'];
 
     /**
      * Limits the origins that you can connect to (via XHR,
@@ -163,7 +163,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var list<string>|string|null
      */
-    public $frameSrc;
+    public $frameSrc = ['self', 'https://www.youtube.com', 'https://www.youtube-nocookie.com'];
 
     /**
      * Restricts the origins allowed to deliver video and audio.

@@ -152,7 +152,7 @@ class MateriController extends BaseController
             return redirect()
                 ->to(route_to('guru.materi.create'))
                 ->withInput()
-                ->with('error', 'Tautan video harus berupa tautan YouTube yang sah.');
+                ->with('error', 'Tautan video harus berupa URL YouTube yang sah (watch, youtu.be, shorts, atau embed).');
         }
 
         // Isi HTML dibersihkan sebelum disimpan (pencegahan XSS).
@@ -235,7 +235,7 @@ class MateriController extends BaseController
             return redirect()
                 ->to(route_to('guru.materi.edit', $id))
                 ->withInput()
-                ->with('error', 'Tautan video harus berupa tautan YouTube yang sah.');
+                ->with('error', 'Tautan video harus berupa URL YouTube yang sah (watch, youtu.be, shorts, atau embed).');
         }
 
         $data['isi'] = $this->sanitasi->bersihkan((string) $data['isi']);

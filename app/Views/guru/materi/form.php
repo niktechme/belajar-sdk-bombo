@@ -84,8 +84,10 @@ $kelasId = (string) old('kelas_id', $materi['kelas_id'] ?? '');
                 <div class="form-group col-md-4">
                     <label for="tautan_video">Tautan Video YouTube</label>
                     <input type="url" class="form-control" id="tautan_video" name="tautan_video" maxlength="255"
-                           value="<?= esc($nilai('tautan_video')) ?>" placeholder="https://www.youtube.com/watch?v=...">
-                    <small class="form-text text-muted">Hanya tautan YouTube. Video ditampilkan melalui youtube-nocookie.com.</small>
+                           value="<?= esc($nilai('tautan_video')) ?>" placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/...">
+                    <small class="form-text text-muted">
+                        Hanya URL YouTube: watch, youtu.be, shorts, atau embed. Video diputar melalui youtube-nocookie.com.
+                    </small>
                 </div>
 
                 <div class="form-group col-md-4">

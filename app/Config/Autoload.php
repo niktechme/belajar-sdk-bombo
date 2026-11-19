@@ -97,5 +97,6 @@ class Autoload extends AutoloadConfig
         'date',
         'menu',
         'auth',
+        'youtube',
     ];
 }

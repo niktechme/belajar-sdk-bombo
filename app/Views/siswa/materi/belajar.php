@@ -7,6 +7,8 @@
  * @var string     $mapel
  * @var string     $guru
  * @var string|null $embed
+ * @var string|null $video_id
+ * @var string|null $video_tonton
  * @var array      $lampiran
  * @var bool       $sudahDibaca
  * @var bool       $sudahSelesai
@@ -43,13 +45,41 @@
                     <img src="<?= base_url($materi['gambar']) ?>" class="img-fluid rounded mb-3" alt="Gambar materi">
                 <?php endif; ?>
 
-                <?php if ($embed !== null) : ?>
-                    <div class="embed-responsive embed-responsive-16by9 mb-3">
-                        <iframe class="embed-responsive-item"
-                                src="<?= esc($embed) ?>"
-                                title="Video pembelajaran"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowfullscreen referrerpolicy="no-referrer"></iframe>
+                <?php if ($embed !== null && $video_id !== null) : ?>
+                    <div class="student-video mb-3" id="video-pembelajaran">
+                        <div class="student-video-player" id="video-player" hidden>
+                            <iframe class="student-video-iframe"
+                                    title="Video pembelajaran: <?= esc($materi['judul']) ?>"
+                                    data-src="<?= esc($embed) ?>"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                    allowfullscreen
+                                    loading="lazy"
+                                    referrerpolicy="strict-origin-when-cross-origin"
+                                    hidden></iframe>
+                        </div>
+
+                        <div class="student-video-offline alert alert-info mt-2 mb-0" id="video-offline" role="status" hidden>
+                            <i class="fas fa-wifi mr-1"></i> Video memerlukan koneksi internet.
+                            Sambungkan internet lalu muat ulang halaman.
+                        </div>
+
+                        <div class="student-video-aksi mt-2">
+                            <a href="<?= esc((string) $video_tonton) ?>" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-sm btn-outline-danger">
+                                <i class="fab fa-youtube mr-1"></i> Buka di YouTube
+                            </a>
+                        </div>
+
+                        <noscript>
+                            <div class="alert alert-warning mt-2 mb-0">
+                                Video memerlukan JavaScript.
+                                <a href="<?= esc((string) $video_tonton) ?>" target="_blank" rel="noopener noreferrer">Buka di YouTube</a>.
+                            </div>
+                        </noscript>
+                    </div>
+                <?php else : ?>
+                    <div class="student-video-kosong alert alert-light border mb-3" role="status">
+                        <i class="fas fa-info-circle mr-1"></i> Video belum tersedia.
                     </div>
                 <?php endif; ?>
 
@@ -176,5 +206,52 @@
             navigator.sendBeacon('<?= route_to('siswa.materi.heartbeat') ?>', data);
         });
     });
+
+    // Video YouTube hanya dimuat saat perangkat online. Saat offline, iframe
+    // dilepas agar tidak mencoba memuat dan pengguna melihat pesan yang jelas.
+    (function () {
+        var wadah = document.getElementById('video-pembelajaran');
+
+        if (!wadah) {
+            return;
+        }
+
+        var pemutar = document.getElementById('video-player');
+        var bingkai = wadah.querySelector('iframe[data-src]');
+        var pesan   = document.getElementById('video-offline');
+
+        if (!pemutar || !bingkai || !pesan) {
+            return;
+        }
+
+        function tampilkanPesan() {
+            bingkai.removeAttribute('src');
+            bingkai.hidden = true;
+            pemutar.hidden = true;
+            pesan.hidden = false;
+        }
+
+        function muatVideo() {
+            if (!navigator.onLine) {
+                tampilkanPesan();
+
+                return;
+            }
+
+            var src = bingkai.getAttribute('data-src');
+
+            pesan.hidden = true;
+            pemutar.hidden = false;
+            bingkai.hidden = false;
+
+            if (src && bingkai.getAttribute('src') !== src) {
+                bingkai.setAttribute('src', src);
+            }
+        }
+
+        window.addEventListener('online', muatVideo);
+        window.addEventListener('offline', tampilkanPesan);
+        muatVideo();
+    })();
 </script>
 <?= $this->endSection() ?>

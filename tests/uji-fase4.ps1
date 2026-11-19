@@ -138,17 +138,44 @@ Uji-Cek 'Navlink Materi Belajar aktif pada daftar materi siswa' ($respons.Html -
 Uji-Cek 'Teks header siswa dinamis menjadi Beranda Belajar' ($respons.Html -like '*<span class="d-none d-md-inline ml-1">Beranda Belajar</span>*')
 
 # 9. Halaman belajar: sanitasi HTML dan video youtube-nocookie
+# Pilih kartu "Materi Uji Sanitasi" (tautan video valid), bukan materi demo
+# yang memakai tautan contoh tidak valid.
 $materiId = 0
 
-if ($respons.Html -match 'siswa/materi/belajar/(\d+)') {
+if ($respons.Html -match 'Materi Uji Sanitasi[\s\S]*?siswa/materi/belajar/(\d+)') {
     $materiId = [int]$matches[1]
 }
+
+Uji-Cek 'Kartu materi uji sanitasi ditemukan' ($materiId -gt 0)
 
 $belajar = Invoke-Http 'GET' "$script:BaseUrl/siswa/materi/belajar/$materiId" $null $cookiesSiswa
 Uji-Cek 'Halaman belajar materi dapat diakses' ($belajar.Status -eq 200) "(status $($belajar.Status))"
 Uji-Cek 'Isi materi sudah disanitasi (tanpa <script>)' ($belajar.Html -notmatch '<script>alert\(')
 Uji-Cek 'Atribut onerror dibuang oleh sanitasi' ($belajar.Html -notmatch 'onerror=')
 Uji-Cek 'Video ditampilkan melalui youtube-nocookie.com' ($belajar.Html -like '*youtube-nocookie.com/embed/*')
+Uji-Cek 'Video memakai URL embed, bukan watch?v= pada iframe' ($belajar.Html -like '*data-src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ*')
+Uji-Cek 'Iframe video memakai referrerpolicy strict-origin-when-cross-origin' ($belajar.Html -like '*referrerpolicy="strict-origin-when-cross-origin"*')
+Uji-Cek 'Iframe video mengizinkan web-share' ($belajar.Html -like '*web-share*')
+Uji-Cek 'Iframe video memakai loading lazy' ($belajar.Html -like '*loading="lazy"*')
+Uji-Cek 'Tersedia tautan Buka di YouTube dengan noopener noreferrer' ($belajar.Html -match 'Buka di YouTube[\s\S]*?rel="noopener noreferrer"')
+Uji-Cek 'Pesan video memerlukan koneksi internet tersedia' ($belajar.Html -like '*Video memerlukan koneksi internet*')
+Uji-Cek 'Iframe dimuat hanya saat online (navigator.onLine)' ($belajar.Html -like '*navigator.onLine*')
+
+# Materi demo memakai tautan contoh yang tidak valid. Halaman harus
+# menampilkan kotak "Video belum tersedia" tanpa iframe YouTube.
+$materiDemoId = 0
+
+if ($respons.Html -match 'Mengenal Bilangan Bulat[\s\S]*?siswa/materi/belajar/(\d+)') {
+    $materiDemoId = [int]$matches[1]
+}
+
+Uji-Cek 'Kartu materi demo ditemukan' ($materiDemoId -gt 0)
+
+if ($materiDemoId -gt 0) {
+    $belajarDemo = Invoke-Http 'GET' "$script:BaseUrl/siswa/materi/belajar/$materiDemoId" $null $cookiesSiswa
+    Uji-Cek 'Materi dengan tautan video tidak valid menampilkan Video belum tersedia' ($belajarDemo.Html -like '*Video belum tersedia*')
+    Uji-Cek 'Materi dengan tautan video tidak valid tidak memuat iframe YouTube' ($belajarDemo.Html -notlike '*youtube-nocookie.com/embed/example*')
+}
 
 # 10. Tandai sudah dibaca, heartbeat durasi, dan selesai belajar
 $token = Ambil-Token $belajar.Html

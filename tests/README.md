@@ -67,6 +67,7 @@ powershell -ExecutionPolicy Bypass -File tests\uji-fase8.ps1
 | `uji-override-migrasi.php` | C | Uji override kredensial migrasi: `.env` sementara dengan kredensial salah ditolak, kredensial benar berhasil, `env VAR=...` terbukti diabaikan, dan `.env` dipulihkan dengan hash SHA-256 yang sama |
 | `uji-konfigurasi-produksi.php` | B/C | Uji statis konfigurasi produksi: `.env.example`, CSP report-only, `.htaccess`, robots.txt, halaman error, layout publik/auth ringan, backup `.sh`/`.ps1`, perintah kredensial, dan gerbang sitemap |
 | `uji-teks-terlarang.php` | A | Satu pemeriksaan per kata terlarang (bukan per berkas), dengan jumlah berkas dipindai dicetak terpisah |
+| `uji-youtube.php` | 4 | Uji helper video YouTube: ekstraksi ID 11 karakter dari `watch?v=`, `youtu.be`, `shorts`, `embed`, `live`, `v`, tautan `&t=`/`&list=`/`?si=`, penolakan host/ID tidak valid, URL embed `youtube-nocookie.com`, markup iframe (referrerpolicy, allow, allowfullscreen, loading, judul), kotak `Video belum tersedia`, tautan `Buka di YouTube`, pemuatan hanya saat online, serta header `Referrer-Policy` dan CSP `frame-src` |
 
 Halaman yang diperiksa `uji-browser.php` berada pada `app/Views/smoke_test.php` dan hanya
 terdaftar pada lingkungan pengembangan (`ENVIRONMENT = development` melalui rute

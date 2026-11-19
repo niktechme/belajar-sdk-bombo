@@ -356,6 +356,7 @@ try {
         'uji-kredensial-bersihkan.php',
         'uji-override-migrasi.php',
         'uji-teks-terlarang.php',
+        'uji-youtube.php',
         'uji-browser.php'
     )
 

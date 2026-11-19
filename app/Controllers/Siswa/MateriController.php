@@ -8,7 +8,6 @@ use App\Models\MateriModel;
 use App\Models\MateriLampiranModel;
 use App\Models\SiswaModel;
 use App\Services\AktivitasService;
-use App\Services\YoutubeService;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
@@ -109,7 +108,7 @@ class MateriController extends BaseController
 
         $this->aktivitas->catatMateriDibuka(current_user(), $id, (string) $materi['judul']);
 
-        $embed = (new YoutubeService())->urlEmbed($materi['tautan_video']);
+        $embed = youtube_embed_url($materi['tautan_video']);
 
         return $this->render('siswa/materi/belajar', [
             'pageTitle'   => (string) $materi['judul'],
@@ -117,6 +116,8 @@ class MateriController extends BaseController
             'mapel'       => $this->namaMapel((int) $materi['mapel_id']),
             'guru'        => $this->namaGuru((int) $materi['guru_id']),
             'embed'       => $embed,
+            'video_id'    => youtube_id($materi['tautan_video']),
+            'video_tonton' => youtube_watch_url($materi['tautan_video']),
             'lampiran'    => (new MateriLampiranModel())->where('materi_id', $id)->orderBy('id', 'ASC')->findAll(),
             'sudahDibaca' => $aktivitas->sudahDibaca($siswaId, $id),
             'sudahSelesai' => $aktivitas->sudahSelesai($siswaId, $id),

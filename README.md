@@ -419,7 +419,7 @@ serta total) di akhir proses.
 |---|---|---|
 | `tests/uji-fase2.ps1` | 2 | Autentikasi, CSRF, filter role, sesi, logout |
 | `tests/uji-fase3.ps1` | 3 | Master data (CRUD, validasi, impor, ekspor, FK) |
-| `tests/uji-fase4.ps1` | 4 | Materi (pembatasan pengampu, filter kelas halaman ubah, navlink aktif, header dinamis, sanitasi XSS, YouTube), aktivitas belajar, pembuktian `demo:bersihkan` |
+| `tests/uji-fase4.ps1` | 4 | Materi (pembatasan pengampu, filter kelas halaman ubah, navlink aktif, header dinamis, sanitasi XSS, video YouTube empat format, kotak video tidak valid, pesan offline), aktivitas belajar, pembuktian `demo:bersihkan` |
 | `tests/uji-fase41.ps1` | 4.1 | Validasi unik saat ubah data, overlay proses, konfirmasi berbasis atribut |
 | `tests/uji-view-konfirmasi.php` | 4.1 | Uji statis konsistensi teks konfirmasi pada seluruh view |
 | `tests/uji-skema.php` | 5A | Uji skema: kolom, ENUM, dan aturan kunci asing hasil Fase 5A |
@@ -437,6 +437,7 @@ serta total) di akhir proses.
 | `tests/uji-override-migrasi.php` | C | Override kredensial migrasi: `.env` sementara terbukti dipakai, `env VAR=...` terbukti diabaikan, `.env` dipulihkan dan hash diperiksa |
 | `tests/uji-impor-data-sekolah.ps1` | 3 | Perintah `data-sekolah:impor`: pratinjau tanpa tulis dan masking, pembatalan, impor guru/rombel/akun/wali, rename kelas dan relasi, idempoten, `--guru`/`--rombel`, rollback, `--pengampu-wali`, migrasi 038/039, dan CSV sumber tidak ikut repo/deploy |
 | `tests/uji-seeder-siswa-dapodik.ps1` | 3 | Seeder siswa Dapodik: header di baris ke-5, NIPD/NISN berawalan nol, NIK/agama/orang tua, pembagian 6A/6B, siswa tanpa NISN memakai NIPD, normalisasi kelas, baris tidak valid dilewati, akun siswa, kartu login PDF, idempoten, dan preflight kelas tujuan |
+| `tests/uji-youtube.php` | 4 | Helper video YouTube: ekstraksi ID dari `watch?v=`, `youtu.be`, `shorts`, `embed`, `live`, `v`, dan parameter `&t=`/`&list=`, penolakan URL tidak valid, URL embed `youtube-nocookie.com`, atribut iframe, pesan offline, tautan `Buka di YouTube`, serta header dan CSP terkait |
 | `tests/uji-browser.php` | C | Peramban headless: DataTables benar-benar terinisialisasi, toggle kata sandi, tombol Masuk nonaktif dan berubah menjadi "Memproses...", fokus ke kolom galat |
 
 Rincian skrip tersedia pada `tests/README.md`.
