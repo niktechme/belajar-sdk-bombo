@@ -19,6 +19,10 @@ class SiswaModel extends Model
         'user_id',
         'nisn',
         'nis',
+        'nik',
+        'agama',
+        'nama_ayah',
+        'nama_ibu',
         'nama_lengkap',
         'kelas_id',
         'jenis_kelamin',
@@ -39,8 +43,12 @@ class SiswaModel extends Model
         $abaikan = $id === null ? '' : (int) $id;
 
         return [
-            'nisn'          => "required|max_length[20]|is_unique[siswa.nisn,id,{$abaikan}]",
+            'nisn'          => "permit_empty|max_length[20]|is_unique[siswa.nisn,id,{$abaikan}]",
             'nis'           => 'permit_empty|max_length[20]',
+            'nik'           => 'permit_empty|exact_length[16]|numeric',
+            'agama'         => 'permit_empty|max_length[20]',
+            'nama_ayah'     => 'permit_empty|max_length[100]',
+            'nama_ibu'      => 'permit_empty|max_length[100]',
             'nama_lengkap'  => 'required|max_length[100]',
             'kelas_id'      => 'required|is_natural_no_zero|exists[kelas.id]',
             'jenis_kelamin' => 'required|in_list[L,P]',

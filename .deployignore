@@ -36,6 +36,7 @@
 /writable/uploads/*
 /writable/backups/*
 /writable/kredensial/*
+/writable/import/*
 
 # Kecualikan berkas penjaga direktori agar struktur tetap ada
 !/writable/cache/index.html
@@ -45,6 +46,7 @@
 !/writable/uploads/index.html
 !/writable/backups/index.html
 !/writable/kredensial/index.html
+!/writable/import/index.html
 
 # Berkas hasil pengujian dan diff lokal
 writable/logs/diff-*.txt

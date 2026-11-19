@@ -1,0 +1,13 @@
+no,nama_lengkap,gelar_belakang,jenis_kelamin,nuptk,nip,status_kepegawaian,jabatan,wali_kelas_rombel
+1,Uji Alfa Satu,S.Pd,P,0099990000000001,009999000000000101,PPPK Paruh Waktu,Guru Kelas,Kelas 1
+2,Uji Bravo Dua,S.Pd,L,0099990000000002,,GTY/PTY,Guru Kelas,Kelas 2
+3,Uji Charlie Tiga,,P,,,Honor Daerah TK.II Kab/Kota,Guru Kelas,Kelas 3
+4,Uji Delta Tiga,S.Pd,L,0099990000000004,009999000000000104,PNS,Guru Kelas,Kelas 3b
+5,Uji Echo Empat,S.Pd,P,0099990000000005,009999000000000105,PPPK Paruh Waktu,Guru Kelas,Kelas 4
+6,Uji Foxtrot Empat,S.Pd,L,0099990000000006,009999000000000106,PPPK Paruh Waktu,Guru Kelas,Kelas 4b
+7,Uji Golf Lima,S.Pd,P,0099990000000007,009999000000000107,PPPK Paruh Waktu,Guru Kelas,Kelas 5
+8,Uji Hotel Lima,S.Pd,L,0099990000000008,009999000000000108,PPPK Paruh Waktu,Guru Kelas,Kelas 5b
+9,Uji India Enam,S.Pd,P,0099990000000009,009999000000000109,PPPK Paruh Waktu,Guru Kelas,Kelas 6
+10,Uji Juliet Enam,S.Pd,L,0099990000000010,009999000000000110,PPPK Paruh Waktu,Kepala Sekolah,Kelas 6b
+11,Uji Alfa Kembar,,P,,,GTY/PTY,Guru Kelas,
+12,Uji Beta Kembar,,L,,,GTY/PTY,Guru Kelas,

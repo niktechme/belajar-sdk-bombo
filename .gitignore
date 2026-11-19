@@ -73,6 +73,10 @@ Vagrantfile
 !/writable/kredensial/index.html
 !/writable/kredensial/.htaccess
 
+# Berkas CSV sumber data sekolah (Dapodik) TIDAK boleh masuk repositori.
+/writable/import/*
+!/writable/import/index.html
+
 php_errors.log
 
 #-------------------------

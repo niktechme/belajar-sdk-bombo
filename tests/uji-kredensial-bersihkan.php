@@ -3,9 +3,9 @@
  * Uji perintah `kredensial:bersihkan`.
  *
  * Memastikan:
- * 1. Hanya berkas `writable/kredensial/*.txt` yang lebih lama dari batas
- *    umur yang dihapus.
- * 2. Berkas baru, berkas non-txt, dan berkas di subfolder TIDAK dihapus.
+ * 1. Berkas `writable/kredensial/*.txt` dan `*.pdf` yang lebih lama dari
+ *    batas umur yang dihapus (kartu login hasil impor berakhiran .pdf).
+ * 2. Berkas baru, berkas non-txt/pdf, dan berkas di subfolder TIDAK dihapus.
  * 3. Mode `--uji` hanya menampilkan rencana tanpa menghapus berkas.
  * 4. Perintah dapat dijalankan dan melaporkan jumlah berkas.
  *
@@ -89,6 +89,8 @@ $awalan = 'uji-bersih-' . bin2hex(random_bytes(4));
 
 $berkasLama   = $folder . DIRECTORY_SEPARATOR . $awalan . '-lama.txt';
 $berkasBaru   = $folder . DIRECTORY_SEPARATOR . $awalan . '-baru.txt';
+$berkasPdfLama = $folder . DIRECTORY_SEPARATOR . $awalan . '-lama.pdf';
+$berkasPdfBaru = $folder . DIRECTORY_SEPARATOR . $awalan . '-baru.pdf';
 $berkasLog    = $folder . DIRECTORY_SEPARATOR . $awalan . '-lama.log';
 $berkasSub    = $sub . DIRECTORY_SEPARATOR . $awalan . '-sub.txt';
 $berkasPratinjau = $folder . DIRECTORY_SEPARATOR . $awalan . '-pratinjau.txt';
@@ -104,6 +106,8 @@ try {
 
     file_put_contents($berkasLama, "sandi-lama\n");
     file_put_contents($berkasBaru, "sandi-baru\n");
+    file_put_contents($berkasPdfLama, "%PDF-1.4\nkartu-lama\n");
+    file_put_contents($berkasPdfBaru, "%PDF-1.4\nkartu-baru\n");
     file_put_contents($berkasLog, "bukan-txt\n");
     file_put_contents($berkasSub, "sub\n");
     file_put_contents($berkasPratinjau, "pratinjau\n");
@@ -111,6 +115,7 @@ try {
     $umurLama = time() - 1200; // 20 menit, melewati batas 15 menit.
 
     touch($berkasLama, $umurLama);
+    touch($berkasPdfLama, $umurLama);
     touch($berkasLog, $umurLama);
     touch($berkasSub, $umurLama);
     touch($berkasPratinjau, $umurLama);
@@ -121,7 +126,9 @@ try {
     cek('Perintah kredensial:bersihkan --uji berhasil', $pratinjau['kode'] === 0, 'kode ' . $pratinjau['kode']);
     cek('Mode --uji melaporkan mode uji', str_contains($pratinjau['keluaran'], 'Mode uji'));
     cek('Mode --uji tidak menghapus berkas lama', is_file($berkasLama));
+    cek('Mode --uji tidak menghapus PDF lama', is_file($berkasPdfLama));
     cek('Mode --uji melaporkan berkas yang akan dihapus', str_contains($pratinjau['keluaran'], basename($berkasLama)));
+    cek('Mode --uji melaporkan PDF yang akan dihapus', str_contains($pratinjau['keluaran'], basename($berkasPdfLama)));
 
     // 2. Eksekusi nyata.
     $hapus = jalankan([PHP_BINARY, 'spark', 'kredensial:bersihkan'], $akar);
@@ -129,12 +136,16 @@ try {
     cek('Perintah kredensial:bersihkan berhasil', $hapus['kode'] === 0, 'kode ' . $hapus['kode']);
     cek('Berkas .txt kedaluwarsa dihapus', ! is_file($berkasLama));
     cek('Berkas .txt baru dipertahankan', is_file($berkasBaru));
-    cek('Berkas non-txt dipertahankan', is_file($berkasLog));
+    cek('Kartu login .pdf kedaluwarsa dihapus', ! is_file($berkasPdfLama));
+    cek('Kartu login .pdf baru dipertahankan', is_file($berkasPdfBaru));
+    cek('Berkas non-txt/pdf dipertahankan', is_file($berkasLog));
     cek('Berkas .txt di subfolder dipertahankan (tidak rekursif)', is_file($berkasSub));
     cek('Perintah melaporkan total berkas kedaluwarsa', str_contains($hapus['keluaran'], 'Total berkas kedaluwarsa:'));
 } finally {
     hapusBerkas($berkasLama);
     hapusBerkas($berkasBaru);
+    hapusBerkas($berkasPdfLama);
+    hapusBerkas($berkasPdfBaru);
     hapusBerkas($berkasLog);
     hapusBerkas($berkasPratinjau);
     hapusBerkas($berkasSub);

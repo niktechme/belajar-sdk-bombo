@@ -95,6 +95,114 @@ php spark demo:bersihkan             # pratinjau + konfirmasi
 php spark demo:bersihkan --force     # tanpa konfirmasi (setelah pratinjau)
 ```
 
+## Impor Data Sekolah (Guru dan Rombel)
+
+Data guru dan rombel dari Dapodik diimpor melalui perintah CLI. Berkas CSV
+**tidak disimpan di repositori** dan tidak ikut paket deploy. Salin sendiri
+berkas sumber ke `writable/import/`:
+
+```text
+writable/import/
+├── guru.csv
+└── rombel.csv
+```
+
+`guru.csv` minimal memuat kolom `no, nama_lengkap, gelar_belakang,
+jenis_kelamin, nuptk, nip, status_kepegawaian, jabatan, wali_kelas_rombel`.
+`rombel.csv` minimal memuat `no, nama_rombel, tingkat, jumlah_laki,
+jumlah_perempuan, jumlah_total, wali_kelas, kurikulum, ruangan`. Semua nilai
+dibaca sebagai teks sehingga NIP/NUPTK berawalan nol tetap utuh. Jumlah siswa
+pada CSV hanya informasi dan **tidak** diimpor.
+
+```bash
+# Pratinjau: tidak menulis apa pun dan menyamarkan NIP/NUPTK
+php spark data-sekolah:impor --dry-run
+
+# Impor guru lalu rombel dalam satu transaksi (konfirmasi interaktif)
+php spark data-sekolah:impor
+
+# Hanya salah satu bagian, folder lain, dan pengampu wali (opsional)
+php spark data-sekolah:impor --guru
+php spark data-sekolah:impor --rombel --folder /path/ke/csv
+php spark data-sekolah:impor --pengampu-wali
+```
+
+Ketentuan impor:
+
+- Guru diimpor lebih dahulu, lalu rombel, dalam **satu transaksi**. Bila ada
+  baris yang gagal disimpan, seluruh perubahan dibatalkan (rollback).
+- Kunci guru adalah NUPTK bila tersedia; tanpa NUPTK dipakai nama tanpa gelar.
+  Kunci rombel adalah nama kelas yang sudah dinormalkan: `3`/`3b` menjadi
+  `3A`/`3B`, `4`/`4b` menjadi `4A`/`4B`, dan seterusnya; Kelas 1 dan 2 tetap.
+- Kelas `3` s.d. `6` yang sudah ada diubah namanya menjadi `3A` s.d. `6A`
+  dengan ID tetap; `3B` s.d. `6B` dibuat baru. Relasi siswa, kuis, dan
+  pengampu tidak berubah karena rename mempertahankan ID kelas.
+- Ruangan dinormalkan (`Ruang 3b` menjadi `Ruang 3B`), kurikulum disimpan,
+  dan wali kelas dihubungkan melalui `kelas.wali_kelas_id`.
+- Guru yang sudah memiliki akun **tidak** diganti nama pengguna maupun kata
+  sandinya; hanya data guru yang dilengkapi. Guru baru mendapat akun dengan
+  pola `kata1.kataakhir` (huruf kecil), kata sandi acak,
+  `email = NULL`, dan `must_change_password = 1`.
+- `--pengampu-wali` **tidak aktif secara bawaan**. Bila diaktifkan, wali kelas
+  menjadi pengampu semua mata pelajaran di kelasnya pada tahun ajaran aktif.
+  Impor ulang tidak menambah baris pengampu ganda.
+- Impor ulang idempoten: guru, rombel, dan pengampu yang sudah ada tidak
+  diduplikasi. Tahun ajaran aktif harus ditetapkan sebelum impor rombel.
+
+Kartu login untuk guru baru ditulis sebagai PDF sementara di
+`writable/kredensial/`. Terminal hanya mencetak **jalur** berkas, bukan kata
+sandi. Cetak, bagikan, lalu hapus segera; `php spark kredensial:bersihkan`
+(atau jadwal 5 menit) menghapus berkas `.txt` dan `.pdf` yang lebih lama dari
+15 menit.
+
+> Pada produksi, konfirmasi interaktif wajib dijawab. Opsi `--ya` hanya
+> diterima bila nama basis data berakhiran `_test` (basis data uji).
+
+## Impor Data Siswa (Dapodik)
+
+Data siswa dari ekspor Excel Dapodik dimuat melalui seeder khusus. Berkas
+**tidak disimpan di repositori** dan tidak ikut paket deploy. Salin sendiri
+berkas sumber ke `writable/import/siswa.xlsx`, atau tunjuk jalur lain melalui
+environment variable `SISWA_DAPODIK_XLSX`.
+
+Prasyarat:
+
+- Migration dan `ProduksiSeeder` sudah dijalankan.
+- Kelas tujuan sudah tersedia. Setelah impor rombel, kelas bernama `1`, `2`,
+  `3A`–`6A`, dan `3B`–`6B` harus ada. Bila ada kelas tujuan yang belum
+  tersedia, seeder berhenti sebelum menulis apa pun.
+
+```bash
+php spark db:seed SiswaDapodikSeeder
+```
+
+Ketentuan impor siswa:
+
+- Header boleh berada di baris mana pun dalam 15 baris pertama. Kolom
+  dikenali dari namanya: `Nama`/`Nama Lengkap`, `NIPD`/`NIS`, `NISN`, `NIK`,
+  `Agama`, `Nama Ayah`/`Ayah`, `Nama Ibu`/`Ibu`, `JK`/`Jenis Kelamin`,
+  `Tempat Lahir`, `Tanggal Lahir`, `Alamat`, `Nomor HP`, dan `Kelas`.
+- Semua nilai dibaca sebagai teks sehingga NIPD/NISN/NIK berawalan nol tetap
+  utuh. NIK hanya disimpan bila tepat 16 digit.
+- NISN unik bila diisi. Baris tanpa NISN **tetap diimpor** dengan NIPD sebagai
+  identitas sementara: kolom `nisn` dibiarkan `NULL` dan ringkasan seeder
+  menampilkan jumlahnya. Lengkapi NISN di berkas lalu jalankan seeder ulang.
+- Kelas dinormalkan: `Kelas 3`/`3b` menjadi `3A`/`3B`, `Kelas 4`/`4b` menjadi
+  `4A`/`4B`, dan seterusnya. Kelas 1 dan 2 tetap.
+- Khusus `Kelas 6` tanpa sufiks, siswa dibagi merata secara alfabetis: paruh
+  pertama ke `6A`, paruh kedua ke `6B`. Bila `6B` belum tersedia, semua masuk
+  `6A`.
+- NIK, agama, serta nama ayah dan ibu diimpor bila kolomnya tersedia.
+- Impor ulang idempoten berdasarkan NISN (atau NIPD bila NISN kosong): data
+  siswa dilengkapi, sedangkan akun yang sudah ada tidak diganti nama pengguna
+  maupun kata sandinya.
+- Akun siswa baru memakai NISN sebagai nama pengguna, atau NIPD bila NISN
+  kosong, dengan kata sandi acak.
+  Kata sandi hanya ditulis ke kartu login PDF sementara di
+  `writable/kredensial/`; terminal hanya mencetak **jalur** berkas. Cetak,
+  bagikan, lalu hapus; `php spark kredensial:bersihkan` menghapus berkas yang
+  lebih lama dari 15 menit.
+
 ## Akun Demo (khusus development/testing)
 
 `DemoSeeder` membuat akun contoh (administrator, guru, siswa, dan penilai)
@@ -325,8 +433,10 @@ serta total) di akhir proses.
 | `tests/uji-model-fase8.php` | 8 | Uji model/service: ringkasan dasbor, grafik aktivitas, distribusi nilai, komposisi pengguna, ringkasan kelayakan, aktivitas terbaru, informasi sistem, pembuatan/pengunduhan/penghapusan cadangan, penolakan path traversal, aturan nilai, dan kategori kelayakan |
 | `tests/uji-fase8.ps1` | 8 | Uji HTTP: dasbor akhir, menu Sistem, profil sekolah dan logo, aturan nilai serta kata sandi, CRUD kategori kelayakan, pembuatan/unduhan/penghapusan cadangan SQL, dan pembatasan peran |
 | `tests/uji-publik.php` | C | Landing dan halaman masuk: identitas dari Pengaturan, kontak kondisional, meta/OG/favicon, CSS/JS ringan, serta gerbang sitemap |
-| `tests/uji-kredensial-bersihkan.php` | C | Perintah `kredensial:bersihkan`: hanya `.txt` kedaluwarsa yang dihapus, mode `--uji` tidak menghapus |
+| `tests/uji-kredensial-bersihkan.php` | C | Perintah `kredensial:bersihkan`: berkas `.txt`/`.pdf` kedaluwarsa dihapus, berkas baru/non-txt-pdf/subfolder dipertahankan, mode `--uji` tidak menghapus |
 | `tests/uji-override-migrasi.php` | C | Override kredensial migrasi: `.env` sementara terbukti dipakai, `env VAR=...` terbukti diabaikan, `.env` dipulihkan dan hash diperiksa |
+| `tests/uji-impor-data-sekolah.ps1` | 3 | Perintah `data-sekolah:impor`: pratinjau tanpa tulis dan masking, pembatalan, impor guru/rombel/akun/wali, rename kelas dan relasi, idempoten, `--guru`/`--rombel`, rollback, `--pengampu-wali`, migrasi 038/039, dan CSV sumber tidak ikut repo/deploy |
+| `tests/uji-seeder-siswa-dapodik.ps1` | 3 | Seeder siswa Dapodik: header di baris ke-5, NIPD/NISN berawalan nol, NIK/agama/orang tua, pembagian 6A/6B, siswa tanpa NISN memakai NIPD, normalisasi kelas, baris tidak valid dilewati, akun siswa, kartu login PDF, idempoten, dan preflight kelas tujuan |
 | `tests/uji-browser.php` | C | Peramban headless: DataTables benar-benar terinisialisasi, toggle kata sandi, tombol Masuk nonaktif dan berubah menjadi "Memproses...", fokus ke kolom galat |
 
 Rincian skrip tersedia pada `tests/README.md`.

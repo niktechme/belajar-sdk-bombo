@@ -16,6 +16,7 @@ $akar = dirname(__DIR__, 2);
 
 require $akar . '/vendor/autoload.php';
 require __DIR__ . '/koneksi.php';
+require __DIR__ . '/bersihkan-impor-uji.php';
 
 $koneksi = koneksiBasisData();
 
@@ -90,6 +91,9 @@ if ($hasil instanceof mysqli_result) {
 }
 
 $koneksi->query("DELETE FROM db_backup WHERE nama_file LIKE 'uji8-%'");
+
+// Hapus sisa impor data sekolah dan kembalikan kelas 3A–6A menjadi 3–6.
+bersihkanImporUji($koneksi, $akar);
 
 echo "Data uji dikembalikan ke kondisi awal.\n";
 

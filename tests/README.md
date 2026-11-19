@@ -61,7 +61,9 @@ powershell -ExecutionPolicy Bypass -File tests\uji-fase8.ps1
 | `uji-model-fase8.php` | 8 | Uji model dan service: ringkasan dasbor, grafik aktivitas 14 hari, distribusi nilai, komposisi pengguna, ringkasan kelayakan, aktivitas terbaru, informasi sistem, dump SQL, pembuatan/pendaftaran/pengunduhan/penghapusan cadangan, penolakan path traversal, aturan nilai, kebijakan kata sandi, dan penentuan kategori kelayakan |
 | `uji-fase8.ps1` | 8 | Uji HTTP: dasbor akhir (grafik, aktivitas terbaru, informasi sistem, status Fase 8), menu Sistem, profil sekolah beserta validasi, aturan nilai dan kata sandi, CRUD kategori kelayakan, pembuatan/unduhan/penghapusan cadangan SQL, serta pembatasan peran admin. Nilai pengaturan asli dikembalikan dan data uji dibersihkan di akhir |
 | `uji-publik.php` | C | Uji HTTP landing dan halaman masuk: identitas sekolah dari Pengaturan, kontak kondisional, meta/OG/favicon/theme-color, CSS/JS ringan tanpa AdminLTE/jQuery, gerbang sitemap, serta kebebasan istilah akademik dan teks pengisi |
-| `uji-kredensial-bersihkan.php` | C | Uji perintah `kredensial:bersihkan`: hanya `.txt` lebih lama dari 15 menit yang dihapus, berkas baru/non-txt/subfolder dipertahankan, dan `--uji` tidak menghapus |
+| `uji-kredensial-bersihkan.php` | C | Uji perintah `kredensial:bersihkan`: berkas `.txt`/`.pdf` lebih lama dari 15 menit dihapus, berkas baru/non-txt-pdf/subfolder dipertahankan, dan `--uji` tidak menghapus |
+| `uji-impor-data-sekolah.ps1` | 3 | Uji perintah `data-sekolah:impor` (pelaksana: `uji-impor-data-sekolah.php`): pratinjau tanpa menulis dan masking NIP/NUPTK, pembatalan konfirmasi, impor guru/rombel/akun/wali, rename kelas dan relasi siswa/kuis, idempoten, `--guru`/`--rombel`, rollback, `--pengampu-wali`, migrasi 038/039 naik-turun, serta CSV sumber tidak ikut repo/deploy |
+| `uji-seeder-siswa-dapodik.ps1` | 3 | Uji `SiswaDapodikSeeder` (pelaksana: `uji-seeder-siswa-dapodik.php`): header Dapodik di baris ke-5, NIPD/NISN berawalan nol, NIK/agama/nama orang tua, pembagian `Kelas 6` ke `6A`/`6B`, normalisasi kelas `3b`, siswa tanpa NISN memakai NIPD, baris kelas asing/JK salah/tanggal salah/NISN ganda dilewati, akun siswa, kartu login PDF, idempoten, dan preflight kelas tujuan belum ada |
 | `uji-override-migrasi.php` | C | Uji override kredensial migrasi: `.env` sementara dengan kredensial salah ditolak, kredensial benar berhasil, `env VAR=...` terbukti diabaikan, dan `.env` dipulihkan dengan hash SHA-256 yang sama |
 | `uji-konfigurasi-produksi.php` | B/C | Uji statis konfigurasi produksi: `.env.example`, CSP report-only, `.htaccess`, robots.txt, halaman error, layout publik/auth ringan, backup `.sh`/`.ps1`, perintah kredensial, dan gerbang sitemap |
 | `uji-teks-terlarang.php` | A | Satu pemeriksaan per kata terlarang (bukan per berkas), dengan jumlah berkas dipindai dicetak terpisah |
@@ -79,6 +81,8 @@ terdaftar pada lingkungan pengembangan (`ENVIRONMENT = development` melalui rute
 | `lib/bootstrap-ci.php` | Bootstrap CodeIgniter untuk skrip uji yang memakai Model, Service, dan validasi (menggantikan penggunaan mysqli biasa) |
 | `lib/data-asli.php` | Membuat dan memeriksa data "asli" (bukan demo) untuk pembuktian `demo:bersihkan` |
 | `lib/reset-data-uji.php` | Mengembalikan data uji (kata sandi akun, status wajib ganti sandi, tahun ajaran) ke kondisi awal sebelum setiap skrip dijalankan, serta membersihkan kategori `UJI8%` dan cadangan `uji8-%` |
+| `lib/bersihkan-impor-uji.php` | Mengembalikan kelas hasil impor ke `1`–`6`, menghapus guru/akun/pengampu/siswa/kuis sintetis `Uji*` (termasuk siswa `UJI7%` dan siswa tanpa NISN NIPD `9004`), dan menghapus kartu login PDF sisa uji |
+| `fixtures/impor-sekolah/guru.csv`, `rombel.csv` | CSV **sintetis** untuk uji impor; tidak berisi data sekolah asli dan tidak dipakai aplikasi |
 | `lib/reset-admin.php` | Mengembalikan kata sandi akun administrator ke `admin123` |
 
 ## Catatan
@@ -97,3 +101,14 @@ terdaftar pada lingkungan pengembangan (`ENVIRONMENT = development` melalui rute
 - Alamat dasar pengujian mengikuti `app.baseURL` (bawaan
   `http://localhost:8080`) agar cookie sesi terkirim saat mengikuti redirect.
   Bawaan dapat diubah melalui variabel lingkungan `E_BASE_URL`.
+- `uji-impor-data-sekolah.ps1` wajib dijalankan melalui `run-tests.ps1`
+  karena memakai pembungkus PHP dan `E_BASE_URL` lingkungan uji. Uji ini
+  membuat PDF sementara di `writable/kredensial/` dan menghapusnya di akhir.
+- CSV uji impor bersifat sintetis. Jangan mengganti isinya dengan data
+  sekolah asli; data asli hanya boleh berada di `writable/import/` pada
+  server dan tidak disimpan di repositori.
+- `uji-seeder-siswa-dapodik.php` membuat Excel **sintetis** di
+  `writable/import/` saat dijalankan dan menunjuknya melalui environment
+  variable `SISWA_DAPODIK_XLSX`. Berkas itu, siswa `UJI7%`, siswa tanpa NISN
+  (NIPD `9004`), akun, dan kartu login PDF langsung dihapus di akhir. Jangan
+  mengganti berkas sintetis dengan data siswa asli.

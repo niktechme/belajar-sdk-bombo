@@ -23,6 +23,41 @@ final, bukan server pengembangan PHP bawaan.
 - [ ] Folder `writable/` dapat ditulis oleh user web server.
 - [ ] `composer install --no-dev --optimize-autoloader` selesai.
 
+### Impor data guru dan rombel (setelah migrasi)
+
+- [ ] `writable/import/` ada beserta `index.html`, dapat ditulis, dan **tidak
+      berisi berkas CSV** di repositori/paket deploy. `guru.csv` dan
+      `rombel.csv` disalin manual ke folder ini (keduanya diabaikan
+      `.gitignore` dan `.deployignore`).
+- [ ] Tahun ajaran aktif sudah benar sebelum impor rombel.
+- [ ] Pratinjau sudah diperiksa: `php spark data-sekolah:impor --dry-run`.
+      NIP/NUPTK tampil tersamar, ringkasan guru/rombel/akun sesuai, dan tidak
+      ada perubahan tertulis.
+- [ ] Impor dijalankan **dengan konfirmasi interaktif**:
+      `php spark data-sekolah:impor`. Opsi `--ya` hanya untuk basis data uji
+      berakhiran `_test`, bukan produksi.
+- [ ] Ringkasan impor diperiksa (guru/rombel dibuat atau diperbarui, akun
+      baru, wali terhubung) dan tidak ada galat rollback.
+- [ ] Kartu login PDF di `writable/kredensial/` dicetak, dibagikan kepada
+      guru, lalu **dihapus**. Terminal hanya menampilkan jalur berkas, bukan
+      kata sandi; jangan menyalin isi PDF ke log atau pesan.
+- [ ] Guru diminta mengganti kata sandi saat pertama masuk
+      (`must_change_password = 1`).
+
+### Impor data siswa (setelah guru dan rombel)
+
+- [ ] Berkas Excel Dapodik disalin manual ke `writable/import/siswa.xlsx`
+      (tidak masuk repositori maupun paket deploy).
+- [ ] Kelas `1`, `2`, `3A`–`6A`, dan `3B`–`6B` sudah tersedia.
+- [ ] `php spark db:seed SiswaDapodikSeeder` dijalankan dan ringkasannya
+      diperiksa (dibuat, diperbarui, dilewati, akun baru).
+- [ ] Ringkasan `NISN kosong` diperiksa. Siswa tanpa NISN tetap diimpor
+      dengan NIPD sebagai username; lengkapi NISN di Excel lalu jalankan
+      seeder ulang (idempoten; akun lama tidak berubah).
+- [ ] Pembagian `Kelas 6` ke `6A`/`6B` diperiksa (paruh alfabetis, 23/23).
+- [ ] Kartu login PDF di `writable/kredensial/` dicetak, dibagikan kepada
+      siswa, lalu **dihapus**. Kata sandi tidak disalin ke log atau pesan.
+
 ## 2. Siapkan probe unggahan
 
 Aturan `.htaccess` hanya berlaku di Apache. Untuk membuktikan berkas
@@ -108,11 +143,11 @@ powershell -ExecutionPolicy Bypass -File tools\uji-deploy.ps1 `
       Indonesia dan tidak menampilkan stack trace.
 - [ ] Periksa `Set-Cookie` pada respons login memakai `HttpOnly` dan
       `SameSite`; pada HTTPS juga `Secure`.
-- [ ] Pastikan `writable/kredensial/` tidak berisi berkas `.txt` setelah
-      penggunaan `user:reset-sandi`.
+- [ ] Pastikan `writable/kredensial/` tidak berisi berkas `.txt` maupun
+      `.pdf` setelah penggunaan `user:reset-sandi` atau impor data sekolah.
 - [ ] Pastikan jadwal `php spark kredensial:bersihkan` berjalan setiap
       5 menit (cron `*/5` atau `schtasks /SC MINUTE /MO 5`). Berkas
-      **tidak** terhapus otomatis tanpa jadwal ini.
+      `.txt` dan `.pdf` **tidak** terhapus otomatis tanpa jadwal ini.
 - [ ] Jalankan `php spark log:bersihkan --hari=14` dan pastikan log lama
       terhapus.
 - [ ] Landing page menampilkan identitas sekolah dari menu Pengaturan,
@@ -140,6 +175,8 @@ powershell -ExecutionPolicy Bypass -File tools\uji-deploy.ps1 `
 | Cookie tidak `Secure` pada HTTPS | Set `cookie.secure = true` **setelah** HTTPS aktif, lalu login ulang. |
 | Login gagal setelah memaksa HTTPS | Jangan set `cookie.secure = true` selama HTTPS belum berfungsi. Kembalikan sementara ke `false`. |
 | Halaman 404 menampilkan stack | Pastikan `CI_ENVIRONMENT = production` dan `CI_DEBUG = false`. |
+| `data-sekolah:impor` menolak baris | Periksa NUPTK/NIP ganda, `jenis_kelamin` selain `L`/`P`, kolom wajib yang hilang, atau tahun ajaran aktif belum ditetapkan. Perbaiki CSV lalu ulangi `--dry-run`; seluruh perubahan impor yang gagal sudah di-rollback. |
+| Impor rombel tidak menemukan wali | Pastikan nama wali pada `rombel.csv` sama dengan `nama_lengkap` di `guru.csv` tanpa gelar; wali yang tidak ditemukan dibiarkan kosong, bukan dibuat otomatis. |
 
 ## 6. Setelah pengujian
 

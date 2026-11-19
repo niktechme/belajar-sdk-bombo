@@ -178,9 +178,16 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ("Koneksi uji     : {0}" -f ($cekDb -join ' ')) -ForegroundColor Green
 
+# Migrasi dijalankan pada lingkungan `testing` agar CodeIgniter tidak
+# melewati migrasi yang memakai grup koneksi `tests` (perilaku kerangka
+# pada lingkungan non-testing). Server uji tetap berjalan pada lingkungan
+# `development` setelah variabel ini dihapus.
+$env:E_UJI_ENVIRONMENT = 'testing'
 & php "$akar\spark" migrate
+$kodeMigrasi = $LASTEXITCODE
+Remove-Item Env:\E_UJI_ENVIRONMENT -ErrorAction SilentlyContinue
 
-if ($LASTEXITCODE -ne 0) {
+if ($kodeMigrasi -ne 0) {
     Hentikan-Pengujian 'migrasi basis data uji gagal.'
 }
 
@@ -277,6 +284,8 @@ try {
         'uji-keamanan.ps1',
         'uji-kredensial.ps1',
         'uji-perintah-pengguna.ps1',
+        'uji-impor-data-sekolah.ps1',
+        'uji-seeder-siswa-dapodik.ps1',
         'uji-seeder-produksi.ps1',
         'uji-demo-bersihkan.ps1'
     )

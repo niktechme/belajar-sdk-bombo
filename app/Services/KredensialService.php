@@ -31,7 +31,8 @@ class KredensialService
 
     /**
      * Menghapus berkas kredensial sementara yang sudah lebih lama dari
-     * 15 menit. Berkas .txt tidak boleh menetap di server.
+     * 15 menit. Berkas .txt (kata sandi satu akun) dan .pdf (kartu login
+     * hasil impor) tidak boleh menetap di server.
      *
      * @return list<string> Berkas yang dihapus (atau akan dihapus bila
      *                      $pratinjau bernilai true).
@@ -48,7 +49,14 @@ class KredensialService
         $batas = time() - max(1, $umur);
         $hasil = [];
 
-        foreach (glob($folder . DIRECTORY_SEPARATOR . '*.txt') ?: [] as $jalur) {
+        // glob() tidak mendukung brace di semua sistem (terutama Windows),
+        // sehingga kedua pola dipindai terpisah.
+        $daftar = array_merge(
+            glob($folder . DIRECTORY_SEPARATOR . '*.txt') ?: [],
+            glob($folder . DIRECTORY_SEPARATOR . '*.pdf') ?: []
+        );
+
+        foreach ($daftar as $jalur) {
             if (! is_file($jalur)) {
                 continue;
             }

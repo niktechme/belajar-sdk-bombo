@@ -17,6 +17,9 @@ class KelasModel extends Model
     protected $allowedFields = [
         'nama',
         'tingkat',
+        'wali_kelas_id',
+        'ruangan',
+        'kurikulum',
     ];
 
     /**
