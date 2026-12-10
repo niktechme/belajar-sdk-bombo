@@ -20,24 +20,30 @@ Data Siswa
 <?= $this->endSection() ?>
 
 <?= $this->section('header_actions') ?>
-<a href="<?= route_to('admin.siswa.create') ?>" class="btn btn-primary btn-sm">
-    <i class="fas fa-plus mr-1"></i> Tambah Siswa
-</a>
-<a href="<?= route_to('admin.siswa.import') ?>" class="btn btn-success btn-sm">
-    <i class="fas fa-file-excel mr-1"></i> Impor Excel
-</a>
-<a href="<?= route_to('admin.siswa.ekspor') ?>" class="btn btn-info btn-sm">
-    <i class="fas fa-download mr-1"></i> Ekspor Excel
-</a>
+<div class="d-flex flex-wrap justify-content-start justify-content-sm-end">
+    <a href="<?= route_to('admin.siswa.create') ?>" class="btn btn-primary btn-sm mb-1 mr-1" title="Tambah Siswa" aria-label="Tambah Siswa">
+        <i class="fas fa-plus mr-1"></i><span class="d-sm-none d-lg-inline">Tambah Siswa</span>
+    </a>
+    <a href="<?= route_to('admin.siswa.import') ?>" class="btn btn-success btn-sm mb-1 mr-1" title="Impor Excel" aria-label="Impor Excel">
+        <i class="fas fa-file-excel mr-1"></i><span class="d-sm-none d-lg-inline">Impor Excel</span>
+    </a>
+    <a href="<?= route_to('admin.siswa.ekspor') ?>" class="btn btn-info btn-sm mb-1 mr-1" title="Ekspor Excel" aria-label="Ekspor Excel">
+        <i class="fas fa-download mr-1"></i><span class="d-sm-none d-lg-inline">Ekspor Excel</span>
+    </a>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
 <div class="card card-outline card-primary">
     <div class="card-header">
         <h3 class="card-title">Daftar Siswa</h3>
-        <div class="card-tools">
+    </div>
+    <div class="card-body">
+        <?php $filterAktif = $kelasDipilih > 0 || $statusAkun !== ''; ?>
+        <div class="d-flex flex-wrap align-items-center mb-3">
             <form method="get" action="<?= route_to('admin.siswa') ?>" class="form-inline">
-                <select name="kelas" class="form-control form-control-sm" onchange="this.form.submit()">
+                <label for="filterKelas" class="mr-2 mb-0">Kelas</label>
+                <select id="filterKelas" name="kelas" class="form-control form-control-sm" onchange="this.form.submit()">
                     <option value="0" <?= $kelasDipilih === 0 ? 'selected' : '' ?>>Semua Kelas (<?= esc($jumlahPerKelas['total'] ?? 0) ?>)</option>
                     <?php foreach ($kelas as $itemKelas) : ?>
                         <option value="<?= esc($itemKelas['id']) ?>" <?= (int) $itemKelas['id'] === $kelasDipilih ? 'selected' : '' ?>>
@@ -45,16 +51,40 @@ Data Siswa
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <select name="akun" class="form-control form-control-sm ml-2" onchange="this.form.submit()">
-                    <option value="">Status Akun: Semua</option>
+                <label for="filterAkun" class="mr-2 mb-0 ml-3">Status Akun</label>
+                <select id="filterAkun" name="akun" class="form-control form-control-sm" onchange="this.form.submit()">
+                    <option value="">Semua</option>
                     <option value="punya" <?= $statusAkun === 'punya' ? 'selected' : '' ?>>Sudah punya akun</option>
                     <option value="belum" <?= $statusAkun === 'belum' ? 'selected' : '' ?>>Belum punya akun</option>
                 </select>
             </form>
-            <span class="badge badge-info"><?= esc(count($siswa)) ?> siswa</span>
+            <span class="badge badge-info ml-3">
+                <?php if ($filterAktif) : ?>
+                    Menampilkan <?= esc(count($siswa)) ?> dari <?= esc($jumlahPerKelas['total'] ?? 0) ?> siswa
+                <?php else : ?>
+                    <?= esc($jumlahPerKelas['total'] ?? count($siswa)) ?> siswa
+                <?php endif; ?>
+            </span>
+            <?php if ($filterAktif) : ?>
+                <a href="<?= route_to('admin.siswa') ?>" class="btn btn-outline-secondary btn-sm ml-2">
+                    <i class="fas fa-times mr-1"></i> Atur Ulang Filter
+                </a>
+            <?php endif; ?>
         </div>
-    </div>
-    <div class="card-body">
+
+        <?php if ($siswa === []) : ?>
+            <?= view('components/empty_state', [
+                'message' => $filterAktif ? 'Tidak ada siswa yang cocok dengan filter terpilih.' : 'Belum ada data siswa.',
+                'icon'    => 'fas fa-user-graduate',
+            ]) ?>
+            <?php if ($filterAktif) : ?>
+                <div class="text-center">
+                    <a href="<?= route_to('admin.siswa') ?>" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-times mr-1"></i> Atur Ulang Filter
+                    </a>
+                </div>
+            <?php endif; ?>
+        <?php else : ?>
         <div class="table-responsive">
             <table id="tableSiswa" class="table table-bordered table-striped" style="width:100%">
                 <thead>
@@ -82,10 +112,10 @@ Data Siswa
                                     <span class="badge badge-secondary">Tanpa Foto</span>
                                 <?php endif; ?>
                             </td>
-                            <td><?= esc($item['nisn']) ?></td>
-                            <td><?= esc($item['nis']) ?></td>
+                            <td><?= ! empty($item['nisn']) ? esc($item['nisn']) : '-' ?></td>
+                            <td><?= ! empty($item['nis']) ? esc($item['nis']) : '-' ?></td>
                             <td><?= esc($item['nama_lengkap']) ?></td>
-                            <td><span class="badge badge-primary">Kelas <?= esc($item['kelas_nama']) ?></span></td>
+                            <td><?= ! empty($item['kelas_nama']) ? '<span class="badge badge-primary">Kelas ' . esc($item['kelas_nama']) . '</span>' : '-' ?></td>
                             <td><?= esc($item['jenis_kelamin']) ?></td>
                             <td>
                                 <?php if ($item['username'] !== null) : ?>
@@ -125,6 +155,7 @@ Data Siswa
                 </tbody>
             </table>
         </div>
+        <?php endif; ?>
     </div>
 </div>
 <?= $this->endSection() ?>
