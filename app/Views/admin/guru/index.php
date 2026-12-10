@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Daftar data guru.
  *
@@ -41,6 +42,7 @@ Data Guru
                         <th>Foto</th>
                         <th>NIP</th>
                         <th>Nama Lengkap</th>
+                        <th>Jabatan</th>
                         <th>L/P</th>
                         <th>Tempat, Tanggal Lahir</th>
                         <th>Akun</th>
@@ -54,13 +56,21 @@ Data Guru
                             <td class="text-center">
                                 <?php if (! empty($item['foto'])) : ?>
                                     <img src="<?= base_url($item['foto']) ?>" alt="Foto <?= esc($item['nama_lengkap']) ?>"
-                                         class="img-thumbnail rounded-circle" style="width:45px;height:45px;object-fit:cover;">
+                                        class="img-thumbnail rounded-circle" style="width:45px;height:45px;object-fit:cover;">
                                 <?php else : ?>
                                     <span class="badge badge-secondary">Tanpa Foto</span>
                                 <?php endif; ?>
                             </td>
                             <td><?= esc($item['nip']) ?></td>
                             <td><?= esc($item['nama_lengkap']) ?></td>
+                            <td>
+                                <?php $jabatan = $item['jabatan'] ?? ''; ?>
+                                <?php if ($jabatan === 'Kepala Sekolah') : ?>
+                                    <span class="badge badge-primary"><?= esc($jabatan) ?></span>
+                                <?php else : ?>
+                                    <?= esc($jabatan !== '' ? $jabatan : '-') ?>
+                                <?php endif; ?>
+                            </td>
                             <td><?= esc($item['jenis_kelamin']) ?></td>
                             <td>
                                 <?= esc($item['tempat_lahir']) ?><br>
@@ -79,12 +89,12 @@ Data Guru
                                 </a>
                                 <?php if (! empty($item['user_id'])) : ?>
                                     <form action="<?= route_to('admin.guru.resetPassword', $item['id']) ?>" method="post"
-                                          class="d-inline" data-konfirmasi="Atur ulang kata sandi akun <?= esc($item['username']) ?>"
-                                          data-konfirmasi-judul="Atur ulang kata sandi?"
-                                          data-konfirmasi-teks="Kata sandi akun <strong><?= esc($item['username']) ?></strong> akan diganti dengan kata sandi baru. Pengguna wajib menggantinya saat login berikutnya. Lanjutkan?"
-                                          data-konfirmasi-tombol="Ya, Atur Ulang"
-                                          data-konfirmasi-ikon="question"
-                                          data-konfirmasi-warna="#f39c12">
+                                        class="d-inline" data-konfirmasi="Atur ulang kata sandi akun <?= esc($item['username']) ?>"
+                                        data-konfirmasi-judul="Atur ulang kata sandi?"
+                                        data-konfirmasi-teks="Kata sandi akun <strong><?= esc($item['username']) ?></strong> akan diganti dengan kata sandi baru. Pengguna wajib menggantinya saat login berikutnya. Lanjutkan?"
+                                        data-konfirmasi-tombol="Ya, Atur Ulang"
+                                        data-konfirmasi-ikon="question"
+                                        data-konfirmasi-warna="#f39c12">
                                         <?= csrf_field() ?>
                                         <button type="submit" class="btn btn-info btn-sm" title="Atur ulang kata sandi">
                                             <i class="fas fa-key"></i>
@@ -92,7 +102,7 @@ Data Guru
                                     </form>
                                 <?php endif; ?>
                                 <form action="<?= route_to('admin.guru.delete', $item['id']) ?>" method="post"
-                                      class="d-inline" data-aksi="hapus" data-konfirmasi="Guru <?= esc($item['nama_lengkap']) ?>">
+                                    class="d-inline" data-aksi="hapus" data-konfirmasi="Guru <?= esc($item['nama_lengkap']) ?>">
                                     <?= csrf_field() ?>
                                     <button type="submit" class="btn btn-danger btn-sm" title="Hapus">
                                         <i class="fas fa-trash"></i>
@@ -110,9 +120,13 @@ Data Guru
 
 <?= $this->section('scripts') ?>
 <script>
-    $(function () {
+    $(function() {
         eBelajar.dataTable('#tableGuru', {
-            columnDefs: [{ targets: 0, orderable: false, searchable: false }]
+            columnDefs: [{
+                targets: 0,
+                orderable: false,
+                searchable: false
+            }]
         });
     });
 </script>

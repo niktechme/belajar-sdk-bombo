@@ -49,7 +49,7 @@ class KategoriKelayakanSeeder extends Seeder
                 'nama'           => 'Tidak Layak',
                 'min_persentase' => 0,
                 'max_persentase' => 20,
-                'keterangan'     => 'Aplikasi tidak sesuai dan perlu pengembangan ulang.',
+                'keterangan'     => 'Aplikasi belum sesuai pada fitur yang dinilai; perlu pengembangan pada fitur tersebut.',
             ],
         ]);
     }

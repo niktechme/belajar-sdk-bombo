@@ -44,6 +44,74 @@ class KelayakanService
         'siswa'       => 'Siswa',
     ];
 
+    /**
+     * Arah fokus penilaian kelayakan untuk tiap kelompok responden.
+     *
+     * Setiap kelompok memiliki induksi yang berbeda sehingga interpretasi
+     * hasil angket tidak boleh disamakan mentah antara kelompok responden.
+     *
+     * @var array<string, array{
+     *     label: string,
+     *     fokus: string,
+     *     kategori: array<string, string>,
+     *     fallback: string
+     * }>
+     */
+    public const INTERPRETASI_KELOMPOK = [
+        'ahli_materi' => [
+            'label'  => 'Ahli Materi',
+            'fokus'  => 'Substansi dan isi materi',
+            'kategori' => [
+                'sangat layak' => 'Substansi dan isi materi sangat baik; seluruh butir sesuai tujuan pembelajaran.',
+                'layak'         => 'Substansi dan isi materi baik; sebagian butir perlu disesuaikan.',
+                'cukup layak'  => 'Substansi dan isi materi cukup baik; perlu penyesuaian isi materi.',
+                'kurang layak' => 'Substansi dan isi materi kurang memadai; perlu penyempurnaan isi materi.',
+                'tidak layak'  => 'Substansi dan isi materi belum memadai; materi perlu dikembangkan ulang.',
+                'default'      => 'Kelayakan substansi dan isi materi belum dapat diinterpretasikan.',
+            ],
+            'fallback' => 'Kelayakan substansi dan isi materi belum dapat diinterpretasikan.',
+        ],
+        'ahli_media' => [
+            'label'  => 'Ahli Media',
+            'fokus'  => 'Desain, tampilan, navigasi, dan fungsionalitas media',
+            'kategori' => [
+                'sangat layak' => 'Desain, tampilan, navigasi, dan fungsionalitas media sangat baik.',
+                'layak'         => 'Desain, tampilan, navigasi, dan fungsionalitas media baik; perbaikan kecil perlu dilakukan.',
+                'cukup layak'  => 'Desain, tampilan, navigasi, dan fungsionalitas media cukup baik; perbaikan lebih lanjut perlu dilakukan.',
+                'kurang layak' => 'Desain, tampilan, navigasi, dan fungsionalitas media kurang memuaskan; perbaikan mendasar perlu dilakukan.',
+                'tidak layak'  => 'Desain, tampilan, navigasi, dan fungsionalitas media belum memadai; perlu pengembangan fitur.',
+                'default'      => 'Kelayakan desain, tampilan, navigasi, dan fungsionalitas media belum dapat diinterpretasikan.',
+            ],
+            'fallback' => 'Kelayakan desain, tampilan, navigasi, dan fungsionalitas media belum dapat diinterpretasikan.',
+        ],
+        'guru' => [
+            'label'  => 'Guru',
+            'fokus'  => 'Kepraktisan dan kesesuaian penggunaan produk',
+            'kategori' => [
+                'sangat layak' => 'Kepraktisan dan kesesuaian penggunaan produk sangat baik.',
+                'layak'         => 'Kepraktisan dan kesesuaian penggunaan produk baik; penyesuaian kecil perlu dilakukan.',
+                'cukup layak'  => 'Kepraktisan dan kesesuaian penggunaan produk cukup baik; perlu penyesuaian produk.',
+                'kurang layak' => 'Kepraktisan dan kesesuaian penggunaan produk kurang baik; perlu perbaikan produk.',
+                'tidak layak'  => 'Kepraktisan dan kesesuaian penggunaan produk belum memadai; perlu pengembangan produk.',
+                'default'      => 'Kelayakan kepraktisan dan kesesuaian penggunaan produk belum dapat diinterpretasikan.',
+            ],
+            'fallback' => 'Kelayakan kepraktisan dan kesesuaian penggunaan produk belum dapat diinterpretasikan.',
+        ],
+        'siswa' => [
+            'label'  => 'Siswa',
+            'fokus'  => 'Kemudahan, daya tarik, dan pengalaman penggunaan',
+            'kategori' => [
+                'sangat layak' => 'Kemudahan, daya tarik, dan pengalaman penggunaan sangat baik.',
+                'layak'         => 'Kemudahan, daya tarik, dan pengalaman penggunaan baik; perbaikan kecil perlu dilakukan.',
+                'cukup layak'  => 'Kemudahan, daya tarik, dan pengalaman penggunaan cukup baik; perlu perbaikan.',
+                'kurang layak' => 'Kemudahan, daya tarik, dan pengalaman penggunaan kurang baik; perlu perbaikan.',
+                'tidak layak'  => 'Kemudahan, daya tarik, dan pengalaman penggunaan belum memadai; perlu pengembangan fitur.',
+                'default'      => 'Kelayakan kemudahan, daya tarik, dan pengalaman penggunaan belum dapat diinterpretasikan.',
+            ],
+            'fallback' => 'Kelayakan kemudahan, daya tarik, dan pengalaman penggunaan belum dapat diinterpretasikan.',
+        ],
+    ];
+
     protected ConnectionInterface $db;
 
     public function __construct()
@@ -219,6 +287,9 @@ class KelayakanService
             $item['persentase']      = $persentase;
             $item['kategori']        = $this->kategori($persentase);
             $item['label_kelompok']  = self::LABEL_KELOMPOK[$item['kelompok_responden']] ?? $item['kelompok_responden'];
+            $interpretasi            = $this->interpretasi($persentase, (string) $item['kelompok_responden']);
+            $item['fokus']           = $interpretasi['fokus'];
+            $item['interpretasi']   = $interpretasi;
             $item['nama_tampil']     = (int) $item['is_anonim'] === 1
                 ? 'Responden Anonim'
                 : (string) ($item['nama_responden'] ?? 'Responden');
@@ -262,6 +333,44 @@ class KelayakanService
     public function kategori(float $persentase): ?array
     {
         return (new KategoriKelayakanModel())->tentukanKategori($persentase);
+    }
+
+    /**
+     * Label kelompok responden yang dapat ditampilkan secara konsisten.
+     */
+    public function labelKelompok(?string $kelompok = null): string
+    {
+        $kunci = strtolower(trim((string) ($kelompok ?? '')));
+
+        return self::LABEL_KELOMPOK[$kunci] ?? $kunci;
+    }
+
+    /**
+     * Interpretasi dinamis hasil kelayakan berdasarkan kelompok responden.
+     *
+     * Pesan ditentukan oleh kelompok responden karena setiap kelompok punya
+     * induksi penilaian yang berbeda (ahli materi: substansi dan isi materi;
+     * ahli media: desain, tampilan, navigasi, dan fungsionalitas media; guru:
+     * kepraktisan dan kesesuaian penggunaan produk; siswa: kemudahan, daya
+     * tarik, dan pengalaman penggunaan).
+     *
+     * @return array{kelompok: string, fokus: string, kategori: array<string, mixed>|null, nama_kategori: string, persentase: float, teks: string}
+     */
+    public function interpretasi(float $persentase, string $kelompok = 'ahli_materi'): array
+    {
+        $kategori = $this->kategori($persentase);
+        $kunci     = strtolower(trim($kelompok));
+        $data      = self::INTERPRETASI_KELOMPOK[$kunci] ?? self::INTERPRETASI_KELOMPOK['ahli_materi'];
+        $namaKategori = strtolower((string) ($kategori['nama'] ?? ''));
+
+        return [
+            'kelompok'       => $kunci,
+            'fokus'          => (string) $data['fokus'],
+            'kategori'       => $kategori,
+            'nama_kategori' => (string) ($kategori['nama'] ?? ''),
+            'persentase'     => $persentase,
+            'teks'           => (string) ($data['kategori'][$namaKategori] ?? $data['fallback']),
+        ];
     }
 
     /**
@@ -427,8 +536,9 @@ class KelayakanService
                 }
             }
 
-            $persentase = $this->hitungPersentase($aktual, $ideal);
-            $kategori   = $this->kategori($persentase);
+            $persentase   = $this->hitungPersentase($aktual, $ideal);
+            $kategori     = $this->kategori($persentase);
+            $interpretasi = $this->interpretasi($persentase, (string) $dataResponden['kelompok']);
 
             $totalAktual += $aktual;
             $daftarPersen[] = $persentase;
@@ -439,6 +549,7 @@ class KelayakanService
                     ? 'Responden Anonim'
                     : (string) ($dataResponden['nama_responden'] ?? 'Responden'),
                 'kelompok'       => $dataResponden['kelompok'],
+                'label_kelompok' => self::LABEL_KELOMPOK[strtolower((string) $dataResponden['kelompok'])] ?? (string) ($dataResponden['kelompok'] ?? ''),
                 'tanggal'        => $dataResponden['tanggal_mengisi'],
                 'saran'          => $dataResponden['saran'],
                 'jawaban'        => $jawaban,
@@ -446,6 +557,8 @@ class KelayakanService
                 'total_ideal'    => $ideal,
                 'persentase'     => $persentase,
                 'kategori'       => $kategori,
+                'fokus'          => $interpretasi['fokus'],
+                'interpretasi'  => $interpretasi,
             ];
         }
 
@@ -480,6 +593,7 @@ class KelayakanService
                 'total_ideal'    => $idealApekGabungan,
                 'persentase'     => $persenAspek,
                 'kategori'       => $jumlahResponden > 0 ? $this->kategori($persenAspek) : null,
+                'interpretasi'   => $jumlahResponden > 0 ? $this->interpretasi($persenAspek, (string) $angket['kelompok_responden']) : null,
             ];
         }
 
@@ -522,6 +636,8 @@ class KelayakanService
             'rata_persentase'   => $rataPersen,
             'kategori'          => $jumlahResponden > 0 ? $this->kategori($persenGabungan) : null,
             'label_kelompok'    => self::LABEL_KELOMPOK[$angket['kelompok_responden']] ?? $angket['kelompok_responden'],
+            'fokus'             => $jumlahResponden > 0 ? $this->interpretasi($persenGabungan, (string) $angket['kelompok_responden'])['fokus'] : '',
+            'interpretasi'     => $jumlahResponden > 0 ? $this->interpretasi($persenGabungan, (string) $angket['kelompok_responden']) : null,
         ];
     }
 
@@ -589,6 +705,7 @@ class KelayakanService
         }
 
         $persentase = $this->hitungPersentase($aktual, $ideal);
+        $interpretasi = $this->interpretasi($persentase, (string) ($struktur['angket']['kelompok_responden'] ?? 'ahli_materi'));
 
         return [
             'angket'      => $struktur['angket'],
@@ -598,7 +715,10 @@ class KelayakanService
             'total_aktual' => $aktual,
             'total_ideal'  => $ideal,
             'persentase'   => $persentase,
-            'kategori'     => $this->kategori($persentase),
+            'kategori'     => $interpretasi['kategori'],
+            'label_kelompok' => self::LABEL_KELOMPOK[strtolower((string) ($struktur['angket']['kelompok_responden'] ?? ''))] ?? (string) ($struktur['angket']['kelompok_responden'] ?? ''),
+            'fokus'        => $interpretasi['fokus'],
+            'interpretasi' => $interpretasi,
         ];
     }
 
@@ -621,6 +741,8 @@ class KelayakanService
             'rata_persentase'  => 0.0,
             'kategori'         => null,
             'label_kelompok'   => '-',
+            'fokus'            => '',
+            'interpretasi'     => null,
         ];
     }
 

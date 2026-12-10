@@ -419,6 +419,8 @@ class AngketController extends BaseController
                 number_format((float) $item['total_ideal'], 2, ',', '.'),
                 number_format((float) $item['persentase'], 2, ',', '.') . '%',
                 (string) ($item['kategori']['nama'] ?? '-'),
+                (string) ($item['interpretasi']['teks'] ?? $item['kategori']['keterangan'] ?? '-'),
+                (string) ($item['saran'] ?: '-'),
             ];
         }
 
@@ -426,7 +428,7 @@ class AngketController extends BaseController
 
         $isi = (new EksporService())->pdfDaftar(
             'Rekap Kelayakan Angket',
-            ['No', 'Responden', 'Kelompok', 'Tanggal', 'Aktual', 'Ideal', 'Persentase', 'Kategori'],
+            ['No', 'Responden', 'Kelompok', 'Tanggal', 'Skor Aktual', 'Skor Ideal', 'Persentase', 'Kategori', 'Interpretasi', 'Saran'],
             $baris,
             [
                 'sekolah'         => $pengaturan['nama_sekolah'] ?? 'E-Belajar SDK Bombo',

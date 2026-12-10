@@ -6,6 +6,10 @@
  * @var array  $hasil
  */
 $kategori      = $hasil['kategori'];
+$interpretasi  = (is_array($hasil['interpretasi'] ?? null)) ? $hasil['interpretasi'] : [];
+$fokus         = (string) ($interpretasi['fokus'] ?? '');
+$teks          = (string) ($interpretasi['teks'] ?? (is_array($kategori) ? ($kategori['keterangan'] ?? '') : ''));
+$namaKategori = (string) ($kategori['nama'] ?? '');
 $warnaKategori = static function (?array $data): string {
     $nama = strtolower((string) ($data['nama'] ?? ''));
 
@@ -93,10 +97,14 @@ Hasil Angket Kelayakan
     </div>
 </div>
 
-<?php if ($kategori !== null && ! empty($kategori['keterangan'])) : ?>
+<?php if ($kategori !== null) : ?>
     <div class="alert alert-<?= esc($warnaKategori($kategori)) ?>">
         <i class="fas fa-award mr-1"></i>
-        <strong><?= esc($kategori['nama']) ?>.</strong> <?= esc($kategori['keterangan']) ?>
+        <strong><?= esc($namaKategori) ?>.</strong> <?= esc($teks) ?>
+    </div>
+    <div class="alert alert-light border">
+        <i class="fas fa-bullseye mr-1"></i>
+        <strong>Fokus penilaian:</strong> <?= esc($fokus) ?>.
     </div>
 <?php endif; ?>
 

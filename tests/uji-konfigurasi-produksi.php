@@ -118,9 +118,9 @@ cek('Panduan produksi tersedia', is_file($akar . '/docs/panduan-produksi.md'));
 // 7. Perbaikan pasca-Kelompok B.
 cek('Skrip uji pasca-deploy PowerShell tersedia', is_file($akar . '/tools/uji-deploy.ps1'));
 cek('Skrip uji pasca-deploy shell tersedia', is_file($akar . '/tools/uji-deploy.sh'));
-cek('Checklist deploy tersedia', is_file($akar . '/CHECKLIST_DEPLOY.md'));
+cek('Checklist deploy tersedia', is_file($akar . '/docs/CHECKLIST_DEPLOY.md'));
 cek('Skrip backup produksi tersedia', is_file($akar . '/tools/backup-produksi.sh'));
-cek('Checklist deploy mendokumentasikan unggahan .php', str_contains(baca($akar . '/CHECKLIST_DEPLOY.md'), 'uploads/uji-deploy-probe.php'));
+cek('Checklist deploy mendokumentasikan unggahan .php', str_contains(baca($akar . '/docs/CHECKLIST_DEPLOY.md'), 'uploads/uji-deploy-probe.php'));
 cek('Panduan produksi menjelaskan dua user MySQL', str_contains(baca($akar . '/docs/panduan-produksi.md'), 'ebelajar_migrate') && str_contains(baca($akar . '/docs/panduan-produksi.md'), 'ebelajar_app'));
 
 $gitignore = baca($akar . '/.gitignore');

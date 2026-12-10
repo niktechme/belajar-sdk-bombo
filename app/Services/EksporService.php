@@ -295,7 +295,7 @@ class EksporService
 
         $judul = [
             'No', 'Responden', 'Kelompok', 'Tanggal Mengisi', 'Skor Aktual',
-            'Skor Ideal', 'Persentase', 'Kategori', 'Saran',
+            'Skor Ideal', 'Persentase', 'Kategori', 'Interpretasi', 'Saran',
         ];
         $data = [];
 
@@ -309,6 +309,7 @@ class EksporService
                 (float) $item['total_ideal'],
                 (float) $item['persentase'],
                 (string) ($item['kategori']['nama'] ?? '-'),
+                (string) ($item['interpretasi']['teks'] ?? $item['kategori']['keterangan'] ?? '-'),
                 (string) ($item['saran'] ?? ''),
             ];
         }
@@ -318,7 +319,7 @@ class EksporService
         $sheetAspek = $spreadsheet->createSheet();
         $sheetAspek->setTitle('Rekap Aspek');
 
-        $judulAspek = ['No', 'Aspek', 'Skor Aktual', 'Skor Ideal', 'Persentase', 'Kategori'];
+        $judulAspek = ['No', 'Aspek', 'Skor Aktual', 'Skor Ideal', 'Persentase', 'Kategori', 'Interpretasi'];
         $dataAspek  = [];
 
         foreach ($rekap['aspek'] ?? [] as $no => $item) {
@@ -329,6 +330,7 @@ class EksporService
                 (float) $item['total_ideal'],
                 (float) $item['persentase'],
                 (string) ($item['kategori']['nama'] ?? '-'),
+                (string) ($item['interpretasi']['teks'] ?? '-'),
             ];
         }
 

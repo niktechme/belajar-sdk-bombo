@@ -225,6 +225,17 @@ cek('Rekap rata-rata responden = 83,33', $rekap['rata_persentase'] === 83.33, 'r
 cek('Rekap kategori Sangat Layak', ($rekap['kategori']['nama'] ?? '') === 'Sangat Layak');
 cek('Rekap label kelompok Ahli Materi', $rekap['label_kelompok'] === 'Ahli Materi');
 
+$adaInterpretasi = true;
+
+foreach ($rekap['baris'] as $barisResponden) {
+    if (! isset($barisResponden['interpretasi']['teks'], $barisResponden['fokus'])) {
+        $adaInterpretasi = false;
+    }
+}
+
+cek('Rekap responden memiliki interpretasi dan fokus', $adaInterpretasi);
+cek('Rekap gabungan memiliki interpretasi', isset($rekap['interpretasi']['teks'], $rekap['fokus']));
+
 $namaBaris = array_column($rekap['baris'], 'nama_tampil');
 cek('Rekap memuat nama responden', in_array('UJI7 R1', $namaBaris, true) && in_array('UJI7 R3', $namaBaris, true));
 
@@ -372,6 +383,71 @@ cek('Angket kelompok guru ditolak area penilai', $gagalGuru['berhasil'] === fals
 
 $hasilTidakAda = $service->hasilResponden($angketId, 99999999);
 cek('Hasil responden tidak dikenal = null', $hasilTidakAda === null);
+
+// ---------------------------------------------------------------------------
+// Instrumen angket untuk keempat kelompok responden.
+// ---------------------------------------------------------------------------
+$instrumenMap = [];
+
+foreach ((new AngketModel())->like('kode', 'AM-%', 'after')->findAll() as $barisInstrumen) {
+    $instrumenMap[(string) $barisInstrumen['kelompok_responden']] = $barisInstrumen;
+}
+
+cek('Instrumen ahli materi tersedia', isset($instrumenMap['ahli_materi']));
+cek('Instrumen ahli media tersedia', isset($instrumenMap['ahli_media']));
+cek('Instrumen guru tersedia', isset($instrumenMap['guru']));
+cek('Instrumen siswa tersedia', isset($instrumenMap['siswa']));
+
+$artefakKelompok = [
+    'ahli_materi' => ['kode' => 'AM-01', 'fokus' => 'Substansi dan isi materi'],
+    'ahli_media'  => ['kode' => 'AM-02', 'fokus' => 'Desain, tampilan, navigasi, dan fungsionalitas media'],
+    'guru'        => ['kode' => 'AM-03', 'fokus' => 'Kepraktisan dan kesesuaian penggunaan produk'],
+    'siswa'       => ['kode' => 'AM-04', 'fokus' => 'Kemudahan, daya tarik, dan pengalaman penggunaan'],
+];
+
+foreach ($artefakKelompok as $kelompok => $artefak) {
+    $instrumen = $instrumenMap[$kelompok] ?? null;
+
+    if ($instrumen === null) {
+        cek("Instrumen {$kelompok} ditemukan", false);
+
+        continue;
+    }
+
+    cek("Instrumen {$kelompok} bernilai {$artefak['kode']}", (string) $instrumen['kode'] === $artefak['kode']);
+    cek("Interpretasi {$kelompok} memiliki fokus kelompok", (string) $service->interpretasi(50.0, $kelompok)['fokus'] === $artefak['fokus']);
+}
+
+// ---------------------------------------------------------------------------
+// Interpretasi dinamis seluruh kategori kelayakan untuk keempat kelompok.
+// ---------------------------------------------------------------------------
+$nilaiKategori = [
+    'Sangat Layak' => 90.0,
+    'Layak'         => 70.0,
+    'Cukup Layak'  => 50.0,
+    'Kurang Layak' => 30.0,
+    'Tidak Layak'  => 10.0,
+];
+
+$kebutuhanFokus = [
+    'ahli_materi' => ['Substansi', 'materi'],
+    'ahli_media'  => ['Desain', 'media'],
+    'guru'        => ['Kepraktisan', 'produk'],
+    'siswa'       => ['Kemudahan', 'daya tarik'],
+];
+
+foreach (array_keys($artefakKelompok) as $kelompok) {
+    foreach ($nilaiKategori as $namaKategori => $persenKategori) {
+        $hasilInterpretasi = $service->interpretasi($persenKategori, $kelompok);
+
+        cek("Interpretasi kategori {$namaKategori} untuk {$kelompok} memiliki teks", trim((string) $hasilInterpretasi['teks']) !== '');
+        cek("Interpretasi kategori {$namaKategori} untuk {$kelompok} memakai nama kategori", (string) $hasilInterpretasi['nama_kategori'] === $namaKategori);
+        cek(
+            "Interpretasi kategori {$namaKategori} untuk {$kelompok} berfokus pada induksi kelompok",
+            str_contains((string) $hasilInterpretasi['teks'], $kebutuhanFokus[$kelompok][0])
+        );
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Bersihkan data uji.

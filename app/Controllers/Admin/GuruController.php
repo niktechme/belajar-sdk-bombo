@@ -295,6 +295,7 @@ class GuruController extends BaseController
             'nip'           => trim((string) $this->request->getPost('nip')),
             'nuptk'         => trim((string) $this->request->getPost('nuptk')),
             'nik'           => trim((string) $this->request->getPost('nik')),
+            'jabatan'       => trim((string) $this->request->getPost('jabatan')),
             'nama_lengkap'  => trim((string) $this->request->getPost('nama_lengkap')),
             'jenis_kelamin' => (string) $this->request->getPost('jenis_kelamin'),
             'tempat_lahir'  => trim((string) $this->request->getPost('tempat_lahir')),

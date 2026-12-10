@@ -9,6 +9,10 @@
  */
 $kategori = $rekap['kategori'];
 $labelKategori = $kategori['nama'] ?? 'Belum dinilai';
+$interpretasi = (is_array($rekap['interpretasi'] ?? null)) ? $rekap['interpretasi'] : [];
+$fokus         = (string) ($interpretasi['fokus'] ?? '');
+$teks          = (string) ($interpretasi['teks'] ?? (is_array($kategori) ? ($kategori['keterangan'] ?? '') : ''));
+$namaKategori = (string) ($kategori['nama'] ?? '');
 $warnaKategori = static function (?array $data): string {
     $nama = strtolower((string) ($data['nama'] ?? ''));
 
@@ -108,11 +112,22 @@ Rekap Kelayakan Angket
             <div class="info-box-content">
                 <span class="info-box-text">Kategori</span>
                 <span class="info-box-number"><?= esc($labelKategori) ?></span>
-                <span class="info-box-text"><?= esc($kategori['keterangan'] ?? 'Belum ada responden') ?></span>
+                <span class="info-box-text"><?= esc($teks ?: ($kategori['keterangan'] ?? 'Belum ada responden')) ?></span>
             </div>
         </div>
     </div>
 </div>
+
+<?php if ($kategori !== null) : ?>
+    <div class="alert alert-<?= esc($warnaKategori($kategori)) ?>">
+        <i class="fas fa-award mr-1"></i>
+        <strong><?= esc($namaKategori) ?>.</strong> <?= esc($teks) ?>
+    </div>
+    <div class="alert alert-light border">
+        <i class="fas fa-bullseye mr-1"></i>
+        <strong>Fokus penilaian:</strong> <?= esc($fokus) ?>.
+    </div>
+<?php endif; ?>
 
 <?php if ($rekap['jumlah_responden'] === 0) : ?>
     <div class="card">
@@ -183,6 +198,7 @@ Rekap Kelayakan Angket
                             <th>Skor Ideal</th>
                             <th>Persentase</th>
                             <th>Kategori</th>
+                            <th>Interpretasi</th>
                             <th>Saran</th>
                         </tr>
                     </thead>
@@ -201,6 +217,7 @@ Rekap Kelayakan Angket
                                         <?= esc($item['kategori']['nama'] ?? '-') ?>
                                     </span>
                                 </td>
+                                <td><small><?= esc($item['interpretasi']['teks'] ?? $item['kategori']['keterangan'] ?? '-') ?></small></td>
                                 <td><small><?= esc($item['saran'] ?: '-') ?></small></td>
                             </tr>
                         <?php endforeach; ?>

@@ -240,6 +240,8 @@ class DasborService
                 'jumlah_responden' => (int) $rekap['jumlah_responden'],
                 'persentase'      => (float) $rekap['persentase'],
                 'kategori'        => $rekap['kategori'],
+                'fokus'           => (string) ($rekap['fokus'] ?? ''),
+                'interpretasi'   => $rekap['interpretasi'] ?? null,
             ];
 
             if (count($items) >= max(1, $batas)) {

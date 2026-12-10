@@ -458,7 +458,7 @@ Rincian skrip tersedia pada `tests/README.md`.
   `tools/backup-produksi.ps1` (Windows/Penjadwal Tugas). Skrip `.ps1` sudah
   diuji pada basis data uji; skrip `.sh` belum diuji pada mesin Windows.
 
-Panduan lengkap: `docs/panduan-produksi.md` dan `CHECKLIST_DEPLOY.md`.
+Panduan lengkap: `docs/panduan-produksi.md` dan `docs/CHECKLIST_DEPLOY.md`.
 
 ## Menjalankan di XAMPP/Laragon
 
@@ -470,11 +470,42 @@ Panduan lengkap: `docs/panduan-produksi.md` dan `CHECKLIST_DEPLOY.md`.
 
 ## Dokumentasi
 
+Semua dokumentasi disimpan di folder `docs/` (kecuali `README.md` ini di root
+dan `tests/README.md`).
+
 | Berkas | Isi |
 |---|---|
+| `docs/USER-MANUAL.md` | Panduan pengguna aplikasi portable |
+| `docs/INSTALLATION-GUIDE.md` | Panduan instalasi paket portable Windows |
+| `docs/ADMINISTRATOR-SOP.md` | SOP administrator |
+| `docs/BACKUP-RESTORE-SOP.md` | SOP backup dan restore |
+| `docs/RUNTIME-REQUIREMENTS.md` | Persyaratan runtime portable |
+| `docs/OFFLINE.md` | Mode offline (jaringan lokal sekolah) |
+| `docs/panduan-produksi.md` | Panduan persiapan produksi |
+| `docs/CHECKLIST_DEPLOY.md` | Checklist deploy produksi |
+| `docs/SCHOOL-DEPLOYMENT-CHECKLIST.md` | Checklist instalasi di sekolah |
+| `docs/HANDOVER-CHECKLIST.md` | Checklist serah terima |
+| `docs/USER-ACCEPTANCE-TEST.md` | Formulir uji penerimaan pengguna (UAT) |
+| `docs/ISSUE-REPORT-TEMPLATE.md` | Template laporan masalah |
 | `docs/ERD.md` | Rancangan basis data (26 tabel), relasi, indeks, penanda `is_demo`, aturan penilaian asesmen (Fase 5), rumus N-Gain & kelayakan |
 | `docs/STRUKTUR-PROYEK.md` | Struktur folder, konvensi penamaan, daftar pustaka, dan daftar ukuran keamanan |
-| `docs/PANDUAN-INSTALASI.md` | Panduan instalasi & deploy (dibuat pada Fase 9) |
+| `docs/UPDATE-SYSTEM-DESIGN.md` | Desain sistem pembaruan |
+| `docs/UPDATE-PROTOCOL.md` | Protokol pembaruan paket |
+| `docs/UPDATE-TEST-PLAN.md` | Rencana pengujian pembaruan |
+| `docs/UPDATE-SECURITY-REPORT.md` | Laporan keamanan pembaruan |
+| `docs/VERSIONING-STRATEGY.md` | Strategi versioning |
+| `docs/WINDOWS-CLEAN-TEST-PLAN.md` | Rencana uji Windows bersih |
+| `docs/PHASE-10-PILOT-PLAN.md` | Rencana pilot sekolah (Fase 10) |
+| `docs/PHASE-8-AUDIT-REPORT.md` | Laporan audit portable runtime Fase 8 (historis) |
+| `docs/PHASE-9-ACCEPTANCE-REPORT.md` | Laporan acceptance test Fase 9 (historis) |
+| `docs/PHASE7-SUMMARY.md` | Ringkasan packaging Fase 7 (historis) |
+| `docs/PHASE2-REPORT.md` | Laporan Fase 2: portable runtime |
+| `docs/PHASE4-REPORT.md` | Laporan Fase 4: struktur paket portable |
+| `docs/PHASE5-REPORT.md` | Laporan Fase 5: first-run wizard |
+| `docs/PORTABLE-AUDIT.md` | Audit portabilitas |
+| `docs/VERIFICATION-REPORT.md` | Laporan verifikasi komprehensif (historis) |
+| `docs/FINAL-REPORT.md` | Ringkasan akhir perbaikan masalah |
+| `docs/laporan-status-masalah1-4.md` | Laporan status perbaikan masalah 1–4 |
 | `tests/README.md` | Penjelasan skrip uji otomatis |
 
 ## Lisensi

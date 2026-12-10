@@ -236,6 +236,9 @@ Dasbor Administrator
                                 <div class="text-right">
                                     <span class="badge badge-primary"><?= esc(number_format((float) $item['persentase'], 2, ',', '.')) ?>%</span>
                                     <br><small><?= esc($item['kategori']['nama'] ?? '-') ?></small>
+                                    <?php if ((string) ($item['fokus'] ?? '') !== '') : ?>
+                                        <br><small class="text-muted">Fokus: <?= esc($item['fokus']) ?></small>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </li>
