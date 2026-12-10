@@ -4,6 +4,7 @@ namespace App\Controllers\Auth;
 
 use App\Controllers\BaseController;
 use App\Models\UsersModel;
+use App\Services\AksesSiswaKelasService;
 use App\Services\AktivitasService;
 use App\Services\KebijakanSandiService;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -72,6 +73,18 @@ class AuthController extends BaseController
                 ->withInput(['username' => $username])
                 ->with('error', 'Nama pengguna atau kata sandi tidak sesuai. Periksa kembali kata sandi Anda.')
                 ->with('error_field', 'password');
+        }
+
+        // Akun siswa dibatasi berdasarkan tingkat kelas dari Pengaturan
+        // (akun demo dikecualikan di dalam layanan akses kelas).
+        $aksesSiswa = new AksesSiswaKelasService();
+
+        if ((string) $user['role'] === 'siswa' && ! $aksesSiswa->bolehAkses((int) $user['id'])) {
+            return redirect()
+                ->to(route_to('auth.login'))
+                ->withInput(['username' => $username])
+                ->with('error', $aksesSiswa->pesanDitolak())
+                ->with('error_field', 'username');
         }
 
         // Login berhasil: bersihkan pembatas percobaan agar percobaan

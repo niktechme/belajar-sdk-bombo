@@ -143,8 +143,13 @@ $routes->group('admin', [
     $routes->get('akun', 'AkunController::index', ['as' => 'admin.akun']);
     $routes->get('akun/tambah', 'AkunController::create', ['as' => 'admin.akun.create']);
     $routes->post('akun', 'AkunController::save', ['as' => 'admin.akun.save']);
+    $routes->get('akun/tambah-siswa', 'AkunController::tambahSiswa', ['as' => 'admin.akun.tambahSiswa']);
+    $routes->post('akun/tambah-siswa', 'AkunController::simpanAkunSiswa', ['as' => 'admin.akun.simpanSiswa']);
+    $routes->get('akun/tambah-guru', 'AkunController::tambahGuru', ['as' => 'admin.akun.tambahGuru']);
+    $routes->post('akun/tambah-guru', 'AkunController::simpanAkunGuru', ['as' => 'admin.akun.simpanGuru']);
     $routes->get('akun/daftar-kelas', 'AkunController::daftarKelas', ['as' => 'admin.akun.daftarKelas']);
     $routes->get('akun/daftar-kelas/(:num)', 'AkunController::daftarAkun/$1', ['as' => 'admin.akun.daftarAkun']);
+    $routes->post('akun/daftar-kelas/(:num)/hapus', 'AkunController::hapusKelas/$1', ['as' => 'admin.akun.hapusKelas']);
     $routes->get('akun/ubah/(:num)', 'AkunController::edit/$1', ['as' => 'admin.akun.edit']);
     $routes->post('akun/ubah/(:num)', 'AkunController::update/$1', ['as' => 'admin.akun.update']);
     $routes->post('akun/hapus/(:num)', 'AkunController::delete/$1', ['as' => 'admin.akun.delete']);
@@ -294,7 +299,7 @@ $routes->group('guru', [
 //---------------------------------------------------------------------
 $routes->group('siswa', [
     'namespace' => 'App\Controllers\Siswa',
-    'filter'    => ['auth', 'role:siswa', 'wajibganti'],
+    'filter'    => ['auth', 'role:siswa', 'siswakelas', 'wajibganti'],
 ], static function ($routes) {
     $routes->get('/', 'DashboardController::index', ['as' => 'siswa.dashboard']);
     $routes->get('dashboard', 'DashboardController::index', ['as' => 'siswa.dashboard.index']);

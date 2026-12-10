@@ -140,6 +140,64 @@ Uji-Cek 'Unduh daftar akun kelas 1 (PDF)' (($respons.Status -eq 200) -and ($resp
 $respons = Invoke-Http 'GET' "$script:BaseUrl/admin/akun/daftar-kelas/1?format=excel" $null $cookies
 Uji-Cek 'Unduh daftar akun kelas 1 (Excel)' (($respons.Status -eq 200) -and ($respons.Type -like '*spreadsheet*')) "(status $($respons.Status) tipe $($respons.Type))"
 
+# 10b. Hapus akun siswa berdasarkan kelas (akun uji dari langkah 8: NISN 0099999111, kelas 1)
+Uji-Cek 'Daftar akun kelas memuat kontrol hapus akun' ($respons.Html -like '*Hapus Terpilih*' -and $respons.Html -like '*Hapus Semua Akun Kelas*')
+
+$barisAkunUji = ($respons.Html -split '<tr>') | Where-Object { $_ -like '*0099999111*' } | Select-Object -First 1
+
+if ($barisAkunUji -and ($barisAkunUji -match 'name="akun_id\[\]" value="(\d+)"')) {
+    $barisAkunUji -match 'name="akun_id\[\]" value="(\d+)"' | Out-Null
+    $idAkunUji = $matches[1]
+    $token     = Ambil-Token $respons.Html
+
+    $hapus = Invoke-Http 'POST' "$script:BaseUrl/admin/akun/daftar-kelas/1/hapus" @{ aksi = 'terpilih'; 'akun_id[]' = $idAkunUji; csrf_token_name = $token } $cookies
+    Uji-Cek 'Hapus akun terpilih berdasarkan kelas' (($hapus.Status -eq 302 -or $hapus.Status -eq 303)) "(status $($hapus.Status))"
+
+    $respons = Invoke-Http 'GET' "$script:BaseUrl/admin/akun/daftar-kelas/1" $null $cookies
+    Uji-Cek 'Akun uji terhapus dari daftar akun kelas' (-not ($respons.Html -like '*0099999111*'))
+
+    $responsSiswa = Invoke-Http 'GET' "$script:BaseUrl/admin/siswa" $null $cookies
+    Uji-Cek 'Data siswa uji tetap ada setelah akunnya dihapus' ($responsSiswa.Html -like '*Siswa Uji Validasi*')
+
+    $responsFilter = Invoke-Http 'GET' "$script:BaseUrl/admin/siswa?akun=belum" $null $cookies
+    Uji-Cek 'Filter status akun belum punya akun memuat siswa uji' ($responsFilter.Html -like '*Siswa Uji Validasi*')
+
+    $responsFilterKelas = Invoke-Http 'GET' "$script:BaseUrl/admin/akun/tambah-siswa?kelas=1" $null $cookies
+    Uji-Cek 'Filter kelas pada tambah akun siswa memuat siswa uji' ($responsFilterKelas.Html -like '*0099999111*')
+
+    $responsFilterLain = Invoke-Http 'GET' "$script:BaseUrl/admin/akun/tambah-siswa?kelas=999999" $null $cookies
+    Uji-Cek 'Filter kelas lain pada tambah akun siswa tidak memuat siswa uji' (-not ($responsFilterLain.Html -like '*0099999111*'))
+} else {
+    Uji-Cek 'Hapus akun terpilih berdasarkan kelas' $false '(baris akun uji tidak ditemukan pada daftar kelas)'
+}
+
+# 10c. Tambah akun siswa/guru dari data master
+$respons = Invoke-Http 'GET' "$script:BaseUrl/admin/akun/tambah-siswa" $null $cookies
+Uji-Cek 'Halaman tambah akun siswa dari master' (($respons.Status -eq 200) -and ($respons.Html -like '*Tambah Akun Siswa dari Data Master*'))
+
+$tokenTamper = Ambil-Token $respons.Html
+$tamper = Invoke-Http 'POST' "$script:BaseUrl/admin/akun/tambah-siswa" @{ 'siswa_id[]' = '999999999'; csrf_token_name = $tokenTamper } $cookies
+Uji-Cek 'ID master fiktif ditolak' (($tamper.Status -eq 302 -or $tamper.Status -eq 303) -and ($tamper.Location -like '*akun/tambah-siswa*')) "(status $($tamper.Status), lokasi $($tamper.Location))"
+
+$barisMasterSiswa = ($respons.Html -split '<tr>') | Where-Object { $_ -like '*0099999111*' } | Select-Object -First 1
+
+if ($barisMasterSiswa -and ($barisMasterSiswa -match 'name="siswa_id\[\]" value="(\d+)"')) {
+    $barisMasterSiswa -match 'name="siswa_id\[\]" value="(\d+)"' | Out-Null
+    $idMasterSiswa = $matches[1]
+    $tokenBuat     = Ambil-Token $respons.Html
+
+    $buat = Invoke-Http 'POST' "$script:BaseUrl/admin/akun/tambah-siswa" @{ 'siswa_id[]' = $idMasterSiswa; csrf_token_name = $tokenBuat } $cookies
+    Uji-Cek 'Buat akun siswa dari master diarahkan ke kredensial' (($buat.Status -eq 302 -or $buat.Status -eq 303) -and ($buat.Location -like '*kredensial*')) "(status $($buat.Status), lokasi $($buat.Location))"
+
+    $respons = Invoke-Http 'GET' "$script:BaseUrl/admin/akun/daftar-kelas/1" $null $cookies
+    Uji-Cek 'Akun siswa uji kembali tampil pada daftar kelas' ($respons.Html -like '*0099999111*')
+} else {
+    Uji-Cek 'Buat akun siswa dari master diarahkan ke kredensial' $false '(siswa uji tanpa akun tidak ditemukan pada halaman tambah akun siswa)'
+}
+
+$respons = Invoke-Http 'GET' "$script:BaseUrl/admin/akun/tambah-guru" $null $cookies
+Uji-Cek 'Halaman tambah akun guru dari master' (($respons.Status -eq 200) -and ($respons.Html -like '*Tambah Akun Guru dari Data Master*'))
+
 # 11. Endpoint token CSRF untuk AJAX
 $respons = Invoke-Http 'GET' "$script:BaseUrl/csrf-token" $null $cookies
 Uji-Cek 'Endpoint token CSRF tersedia' (($respons.Status -eq 200) -and ($respons.Html -like '*csrf_hash*')) "(status $($respons.Status))"

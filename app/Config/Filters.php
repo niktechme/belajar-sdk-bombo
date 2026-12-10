@@ -16,6 +16,7 @@ use App\Filters\AuthFilter;
 use App\Filters\MustChangePasswordFilter;
 use App\Filters\RoleFilter;
 use App\Filters\SecureHeaders;
+use App\Filters\SiswaKelasFilter;
 
 class Filters extends BaseFilters
 {
@@ -41,6 +42,7 @@ class Filters extends BaseFilters
         'auth'          => AuthFilter::class,
         'role'          => RoleFilter::class,
         'wajibganti'    => MustChangePasswordFilter::class,
+        'siswakelas'    => SiswaKelasFilter::class,
     ];
 
     /**

@@ -20,7 +20,9 @@
     <div class="card-body">
         <p class="text-muted">
             Daftar akun pada setiap kelas dapat ditampilkan di layar, dicetak menjadi berkas PDF,
-            atau diunduh dalam format Excel untuk keperluan administrasi sekolah.
+            atau diunduh dalam format Excel untuk keperluan administrasi sekolah. Pada halaman daftar
+            akun per kelas, akun siswa juga dapat dihapus per kelas — baik akun terpilih (dengan
+            centang) maupun seluruh akun pada kelas tersebut.
         </p>
 
         <div class="table-responsive">
@@ -28,6 +30,7 @@
                 <thead>
                     <tr>
                         <th>Kelas</th>
+                        <th class="text-center" style="width: 130px;">Jumlah Akun</th>
                         <th class="text-center" style="width: 320px;">Aksi</th>
                     </tr>
                 </thead>
@@ -35,6 +38,7 @@
                     <?php foreach ($kelas as $item) : ?>
                         <tr>
                             <td>Kelas <?= esc($item['nama']) ?> <small class="text-muted"><?= esc($item['tingkat']) ?></small></td>
+                            <td class="text-center"><span class="badge badge-info"><?= esc($item['jumlah_akun'] ?? 0) ?> akun</span></td>
                             <td class="text-center">
                                 <a href="<?= route_to('admin.akun.daftarAkun', $item['id']) ?>" class="btn btn-primary btn-sm">
                                     <i class="fas fa-eye mr-1"></i> Tampilkan

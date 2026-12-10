@@ -33,14 +33,30 @@ class GuruController extends BaseController
      */
     public function index(): ResponseInterface|string
     {
-        $guru = $this->model->select('guru.*, users.username, users.is_active, users.last_login_at')
-            ->join('users', 'users.id = guru.user_id', 'left')
-            ->orderBy('guru.nama_lengkap', 'ASC')
-            ->findAll();
+        $statusAkun = (string) $this->request->getGet('akun');
+
+        $builder = $this->model->select('guru.*, users.username, users.is_active, users.last_login_at')
+            ->join('users', 'users.id = guru.user_id', 'left');
+
+        if ($statusAkun === 'punya') {
+            $builder->where('guru.user_id IS NOT NULL', null, false);
+        } elseif ($statusAkun === 'belum') {
+            $builder->where('guru.user_id', null);
+        }
+
+        $totalGuru  = (new GuruModel())->countAllResults();
+        $belumAkun  = (new GuruModel())->where('user_id', null)->countAllResults();
+        $jumlahAkun = [
+            'total' => $totalGuru,
+            'punya' => $totalGuru - $belumAkun,
+            'belum' => $belumAkun,
+        ];
 
         return $this->render('admin/guru/index', [
-            'pageTitle' => 'Data Guru',
-            'guru'      => $guru,
+            'pageTitle'  => 'Data Guru',
+            'guru'       => $builder->orderBy('guru.nama_lengkap', 'ASC')->findAll(),
+            'statusAkun' => $statusAkun,
+            'jumlahAkun' => $jumlahAkun,
         ]);
     }
 

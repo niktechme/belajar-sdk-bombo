@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\PengaturanModel;
 use App\Models\UsersModel;
+use RuntimeException;
+use Throwable;
 
 /**
  * Layanan pengelolaan akun pengguna.
@@ -209,6 +211,71 @@ class AkunService
         ]);
 
         return ['password' => $sandi, 'wajib_ganti' => $wajib];
+    }
+
+    /**
+     * Menghapus akun siswa berdasarkan kelas.
+     *
+     * Hanya akun ber-role siswa yang terhubung ke data siswa pada kelas
+     * tersebut yang dapat dihapus; ID lain diabaikan. Bila $userIds null,
+     * seluruh akun siswa pada kelas dihapus. Data siswa tidak ikut
+     * terhapus (siswa.user_id menjadi null melalui foreign key).
+     * Penghapusan dilakukan dalam satu transaksi.
+     *
+     * @param list<int>|null $userIds ID akun yang dipilih; null berarti semua akun pada kelas.
+     *
+     * @return int Jumlah akun yang berhasil dihapus.
+     */
+    public function hapusAkunKelas(int $kelasId, ?array $userIds): int
+    {
+        $db      = db_connect();
+        $builder = $this->users->builder()
+            ->select('users.id')
+            ->join('siswa', 'siswa.user_id = users.id')
+            ->where('users.role', 'siswa')
+            ->where('siswa.kelas_id', $kelasId);
+
+        if ($userIds !== null) {
+            $ids = array_values(array_unique(array_filter(
+                array_map(static fn ($nilai): int => (int) $nilai, $userIds),
+                static fn (int $nilai): bool => $nilai > 0
+            )));
+
+            if ($ids === []) {
+                return 0;
+            }
+
+            $builder->whereIn('users.id', $ids);
+        }
+
+        $target = array_map(
+            static fn (array $baris): int => (int) $baris['id'],
+            $builder->get()->getResultArray()
+        );
+
+        if ($target === []) {
+            return 0;
+        }
+
+        $db->transBegin();
+
+        try {
+            foreach ($target as $userId) {
+                if ($this->users->delete($userId) === false) {
+                    throw new RuntimeException('Akun pengguna gagal dihapus.');
+                }
+            }
+
+            if (! $db->transCommit()) {
+                throw new RuntimeException('Transaksi penghapusan akun gagal diselesaikan.');
+            }
+        } catch (Throwable $e) {
+            $db->transRollback();
+
+            throw $e;
+        }
+
+        return count($target);
     }
 
     /**

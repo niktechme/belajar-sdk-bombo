@@ -141,6 +141,35 @@ class PengaturanController extends BaseController
                 ->with('tab_aktif', 'nilai');
         }
 
+        // Batasan akses siswa berdasarkan tingkat kelas bersifat opsional:
+        // formulir baru selalu mengirimkannya (hidden 0 + centang 1), tetapi
+        // kiriman lama tanpanya tidak mengubah pengaturan yang ada.
+        if ($this->request->getPost('batasi_akses_siswa_kelas') !== null
+            || $this->request->getPost('tingkat_kelas_akses_siswa') !== null) {
+            $batasiAkses = $this->request->getPost('batasi_akses_siswa_kelas') === '1' ? 1 : 0;
+            $tingkatIzin = PengaturanModel::uraiTingkatKelas(
+                (array) ($this->request->getPost('tingkat_kelas_akses_siswa') ?? [])
+            );
+
+            if ($batasiAkses === 1 && $tingkatIzin === []) {
+                return redirect()
+                    ->to(route_to('admin.pengaturan'))
+                    ->withInput()
+                    ->with('error', 'Pilih minimal satu tingkat kelas yang diizinkan mengakses aplikasi, atau nonaktifkan batasan akses siswa.')
+                    ->with('tab_aktif', 'nilai');
+            }
+
+            $kolomAda = db_connect()->getFieldNames('pengaturan');
+
+            if (in_array('batasi_akses_siswa_kelas', $kolomAda, true)) {
+                $data['batasi_akses_siswa_kelas'] = $batasiAkses;
+            }
+
+            if (in_array('tingkat_kelas_akses_siswa', $kolomAda, true)) {
+                $data['tingkat_kelas_akses_siswa'] = implode(',', $tingkatIzin);
+            }
+        }
+
         $this->pengaturan->update(1, $data);
 
         foreach (['admin', 'guru', 'siswa', 'penilai'] as $peran) {
@@ -150,7 +179,7 @@ class PengaturanController extends BaseController
 
         return redirect()
             ->to(route_to('admin.pengaturan'))
-            ->with('success', 'Aturan nilai dan kebijakan kata sandi berhasil diperbarui.')
+            ->with('success', 'Aturan nilai, kebijakan kata sandi, dan akses siswa berhasil diperbarui.')
             ->with('tab_aktif', 'nilai');
     }
 

@@ -23,7 +23,7 @@ use Throwable;
 class ImporDataSekolahService
 {
     /**
-     * Kolom wajib pada guru.csv.
+     * Kolom lengkap format Dapodik guru.csv (dipertahankan untuk kompatibilitas).
      *
      * @var list<string>
      */
@@ -37,6 +37,43 @@ class ImporDataSekolahService
         'status_kepegawaian',
         'jabatan',
         'wali_kelas_rombel',
+    ];
+
+    /**
+     * Kolom guru.csv yang benar-benar wajib. Kolom lain bersifat opsional
+     * sehingga berkas dengan format aplikasi (nip, nama_lengkap,
+     * jenis_kelamin, tmp_lahir, tgl_lahir, alamat, no_hp, email, foto)
+     * juga diterima.
+     *
+     * @var list<string>
+     */
+    public const KOLOM_GURU_WAJIB = [
+        'nama_lengkap',
+        'jenis_kelamin',
+    ];
+
+    /**
+     * Kolom opsional guru.csv dari kedua format yang dikenali.
+     *
+     * @var list<string>
+     */
+    public const KOLOM_GURU_OPSIONAL = [
+        'no',
+        'gelar_belakang',
+        'nuptk',
+        'nip',
+        'nik',
+        'status_kepegawaian',
+        'jabatan',
+        'wali_kelas_rombel',
+        'tmp_lahir',
+        'tgl_lahir',
+        'tempat_lahir',
+        'tanggal_lahir',
+        'alamat',
+        'no_hp',
+        'email',
+        'foto',
     ];
 
     /**
@@ -99,11 +136,16 @@ class ImporDataSekolahService
             );
         }
 
-        $guruCsv   = $guru ? $this->bacaCsv($folder . DIRECTORY_SEPARATOR . 'guru.csv', self::KOLOM_GURU, 'guru') : [];
+        $guruCsv   = $guru ? $this->bacaCsv(
+            $folder . DIRECTORY_SEPARATOR . 'guru.csv',
+            self::KOLOM_GURU_WAJIB,
+            'guru',
+            self::KOLOM_GURU_OPSIONAL
+        ) : [];
         $rombelCsv = $rombel ? $this->bacaCsv($folder . DIRECTORY_SEPARATOR . 'rombel.csv', self::KOLOM_ROMBEL, 'rombel') : [];
 
         $guruDb   = $this->db->table('guru')
-            ->select('id, user_id, nip, nuptk, nama_lengkap, jenis_kelamin, jabatan')
+            ->select('id, user_id, nip, nuptk, nik, nama_lengkap, jenis_kelamin, jabatan, tempat_lahir, tanggal_lahir, alamat, no_hp, email, foto')
             ->where('is_demo', 0)
             ->orderBy('id', 'ASC')
             ->get()
@@ -380,11 +422,15 @@ class ImporDataSekolahService
     /**
      * Membaca CSV sebagai teks dan memetakan kolom berdasarkan judul.
      *
+     * Kolom opsional yang tidak ada pada berkas diisi string kosong;
+     * kolom lain pada berkas diabaikan.
+     *
      * @param list<string> $kolomWajib
+     * @param list<string> $kolomOpsional
      *
      * @return list<array<string, string|int>>
      */
-    private function bacaCsv(string $jalur, array $kolomWajib, string $jenis): array
+    private function bacaCsv(string $jalur, array $kolomWajib, string $jenis, array $kolomOpsional = []): array
     {
         if (! is_file($jalur)) {
             throw new RuntimeException('Berkas ' . $jenis . '.csv tidak ditemukan: ' . $jalur);
@@ -412,10 +458,13 @@ class ImporDataSekolahService
             foreach ($kolomWajib as $kolom) {
                 if (! in_array($kolom, $judul, true)) {
                     throw new RuntimeException(
-                        'Kolom "' . $kolom . '" tidak ditemukan pada ' . $jenis . '.csv.'
+                        'Kolom "' . $kolom . '" tidak ditemukan pada ' . $jenis . '.csv. '
+                        . 'Kolom yang ada: ' . implode(', ', $judul) . '.'
                     );
                 }
             }
+
+            $kolomDipetakan = array_values(array_unique(array_merge($kolomWajib, $kolomOpsional)));
 
             $hasil  = [];
             $nomor  = 1;
@@ -438,9 +487,9 @@ class ImporDataSekolahService
 
                 $data = ['_baris' => $nomor];
 
-                foreach ($kolomWajib as $kolom) {
-                    $posisi = array_search($kolom, $judul, true);
-                    $data[$kolom] = trim((string) ($baris[$posisi] ?? ''));
+                foreach ($kolomDipetakan as $kolom) {
+                    $posisi       = array_search($kolom, $judul, true);
+                    $data[$kolom] = $posisi === false ? '' : trim((string) ($baris[$posisi] ?? ''));
                 }
 
                 $hasil[] = $data;
@@ -503,7 +552,7 @@ class ImporDataSekolahService
                 throw new RuntimeException('Baris ' . $nomor . ' guru.csv: nama_lengkap tidak valid.');
             }
 
-            $gelar   = ltrim(trim((string) $baris['gelar_belakang']), ', ');
+            $gelar   = ltrim(trim((string) ($baris['gelar_belakang'] ?? '')), ', ');
             $namaPenuh = $this->namaDenganGelar($nama, $gelar);
 
             if (strlen($namaPenuh) > 100) {
@@ -516,16 +565,57 @@ class ImporDataSekolahService
                 throw new RuntimeException('Baris ' . $nomor . ' guru.csv: jenis_kelamin harus L atau P.');
             }
 
-            $nuptk   = trim((string) $baris['nuptk']);
-            $nip     = trim((string) $baris['nip']);
-            $jabatan = trim((string) $baris['jabatan']);
+            $nuptk   = trim((string) ($baris['nuptk'] ?? ''));
+            $nip     = trim((string) ($baris['nip'] ?? ''));
+            $jabatan = trim((string) ($baris['jabatan'] ?? ''));
+            $nik     = trim((string) ($baris['nik'] ?? ''));
+
+            // Kolom format aplikasi dipetakan ke kolom tabel guru.
+            // tmp_lahir/tgl_lahir didahulukan atas tempat_lahir/tanggal_lahir.
+            $tempatLahir  = trim((string) (($baris['tmp_lahir'] ?? '') !== '' ? $baris['tmp_lahir'] : ($baris['tempat_lahir'] ?? '')));
+            $tanggalMentah = trim((string) (($baris['tgl_lahir'] ?? '') !== '' ? $baris['tgl_lahir'] : ($baris['tanggal_lahir'] ?? '')));
+            $tanggalLahir = $tanggalMentah === '' ? '' : $this->normalisasiTanggal($tanggalMentah);
+            $alamat       = trim((string) ($baris['alamat'] ?? ''));
+            $noHp         = trim((string) ($baris['no_hp'] ?? ''));
+            $email        = trim((string) ($baris['email'] ?? ''));
+            $foto         = trim((string) ($baris['foto'] ?? ''));
 
             if (strlen($nuptk) > 30 || strlen($nip) > 30) {
                 throw new RuntimeException('Baris ' . $nomor . ' guru.csv: NUPTK/NIP melebihi 30 karakter.');
             }
 
+            if (strlen($nik) > 30) {
+                throw new RuntimeException('Baris ' . $nomor . ' guru.csv: NIK melebihi 30 karakter.');
+            }
+
             if (strlen($jabatan) > 50) {
                 throw new RuntimeException('Baris ' . $nomor . ' guru.csv: jabatan melebihi 50 karakter.');
+            }
+
+            if ($tanggalMentah !== '' && $tanggalLahir === null) {
+                throw new RuntimeException(
+                    'Baris ' . $nomor . ' guru.csv: tgl_lahir tidak valid (pakai format YYYY-MM-DD atau DD-MM-YYYY).'
+                );
+            }
+
+            if (strlen($tempatLahir) > 50) {
+                throw new RuntimeException('Baris ' . $nomor . ' guru.csv: tempat lahir melebihi 50 karakter.');
+            }
+
+            if (strlen($alamat) > 500) {
+                throw new RuntimeException('Baris ' . $nomor . ' guru.csv: alamat melebihi 500 karakter.');
+            }
+
+            if (strlen($noHp) > 20) {
+                throw new RuntimeException('Baris ' . $nomor . ' guru.csv: nomor HP melebihi 20 karakter.');
+            }
+
+            if (strlen($email) > 100 || ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
+                throw new RuntimeException('Baris ' . $nomor . ' guru.csv: email tidak valid.');
+            }
+
+            if (strlen($foto) > 255) {
+                throw new RuntimeException('Baris ' . $nomor . ' guru.csv: foto melebihi 255 karakter.');
             }
 
             $kunci = $nuptk !== '' ? 'nuptk:' . $nuptk : 'nama:' . $namaNorm;
@@ -583,6 +673,34 @@ class ImporDataSekolahService
                 $data['jabatan'] = $jabatan;
             }
 
+            if ($nik !== '') {
+                $data['nik'] = $nik;
+            }
+
+            if ($tempatLahir !== '') {
+                $data['tempat_lahir'] = $tempatLahir;
+            }
+
+            if ($tanggalLahir !== '' && $tanggalLahir !== null) {
+                $data['tanggal_lahir'] = $tanggalLahir;
+            }
+
+            if ($alamat !== '') {
+                $data['alamat'] = $alamat;
+            }
+
+            if ($noHp !== '') {
+                $data['no_hp'] = $noHp;
+            }
+
+            if ($email !== '') {
+                $data['email'] = $email;
+            }
+
+            if ($foto !== '') {
+                $data['foto'] = $foto;
+            }
+
             $aksi    = $cocok === null ? 'buat' : 'tetap';
             $guruId  = $cocok === null ? null : (int) $cocok['id'];
             $userId  = null;
@@ -592,7 +710,7 @@ class ImporDataSekolahService
             if ($cocok !== null) {
                 $dipakaiId[(int) $cocok['id']] = true;
 
-                foreach (['nama_lengkap', 'jenis_kelamin', 'nuptk', 'nip', 'jabatan'] as $kolom) {
+                foreach (['nama_lengkap', 'jenis_kelamin', 'nuptk', 'nip', 'nik', 'jabatan', 'tempat_lahir', 'tanggal_lahir', 'alamat', 'no_hp', 'email', 'foto'] as $kolom) {
                     if (array_key_exists($kolom, $data)
                         && (string) ($cocok[$kolom] ?? '') !== (string) $data[$kolom]) {
                         $aksi = 'perbarui';
@@ -856,13 +974,15 @@ class ImporDataSekolahService
         $sudah = 0;
 
         foreach ($rombelPlan as $rombel) {
+            // Wali yang gurunya baru dibuat belum punya guru_id saat pratinjau,
+            // tetapi baris pengampunya tetap akan dibuat saat penerapan.
+            if ($rombel['wali_plan_index'] === null && $rombel['wali_guru_id'] === null) {
+                continue;
+            }
+
             $guruId = $rombel['wali_plan_index'] !== null
                 ? ($guruPlan[$rombel['wali_plan_index']]['guru_id'] ?? null)
                 : $rombel['wali_guru_id'];
-
-            if ($guruId === null) {
-                continue;
-            }
 
             $kelasId = $rombel['kelas_id'];
 
@@ -1035,6 +1155,37 @@ class ImporDataSekolahService
         }
 
         return rtrim($nama, " ,") . ', ' . $gelar;
+    }
+
+    /**
+     * Menormalkan tanggal lahir ke format YYYY-MM-DD.
+     *
+     * Menerima YYYY-MM-DD, YYYY/MM/DD, DD-MM-YYYY, dan DD/MM/YYYY
+     * (diikuti pemeriksaan tanggal kalender yang valid).
+     */
+    private function normalisasiTanggal(string $teks): ?string
+    {
+        $teks = trim($teks);
+
+        if ($teks === '') {
+            return null;
+        }
+
+        if (preg_match('/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/', $teks, $cocok) === 1) {
+            [$hari, $bulan, $tahun] = [(int) $cocok[1], (int) $cocok[2], (int) $cocok[3]];
+
+            return checkdate($bulan, $hari, $tahun) ? sprintf('%04d-%02d-%02d', $tahun, $bulan, $hari) : null;
+        }
+
+        if (preg_match('/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/', $teks, $cocok) === 1) {
+            [$tahun, $bulan, $hari] = [(int) $cocok[1], (int) $cocok[2], (int) $cocok[3]];
+
+            return checkdate($bulan, $hari, $tahun) ? sprintf('%04d-%02d-%02d', $tahun, $bulan, $hari) : null;
+        }
+
+        $waktu = strtotime($teks);
+
+        return $waktu === false ? null : date('Y-m-d', $waktu);
     }
 
     /**

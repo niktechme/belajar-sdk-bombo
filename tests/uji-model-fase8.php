@@ -10,6 +10,8 @@
  *    cadangan basis data, termasuk penolakan path traversal.
  * 3. Aturan nilai dan kebijakan paksa ganti kata sandi pada model pengaturan.
  * 4. Penentuan kategori kelayakan dan urutan kategori.
+ * 5. Akses akun siswa berdasarkan tingkat kelas (hanya kelas 5 dan 6;
+ *    akun demo dikecualikan).
  *
  * Pemakaian:
  *     php tests/uji-model-fase8.php
@@ -19,6 +21,7 @@ require __DIR__ . '/lib/bootstrap-ci.php';
 
 use App\Models\KategoriKelayakanModel;
 use App\Models\PengaturanModel;
+use App\Services\AksesSiswaKelasService;
 use App\Services\BackupService;
 use App\Services\DasborService;
 
@@ -302,6 +305,105 @@ $aturanKategori = $kategori->rules();
 
 cek('Aturan kategori mewajibkan nama', str_contains($aturanKategori['nama'], 'required'));
 cek('Aturan kategori membatasi persentase 0–100', str_contains($aturanKategori['min_persentase'], 'less_than_equal_to[100]'));
+
+// -------------------------------------------------------------------------
+// 5. Akses akun siswa berdasarkan tingkat kelas
+// -------------------------------------------------------------------------
+$aksesKelas = new AksesSiswaKelasService();
+
+cek('parseTingkat membaca Kelas 5', AksesSiswaKelasService::parseTingkat('Kelas 5') === 5);
+cek('parseTingkat membaca 6B', AksesSiswaKelasService::parseTingkat('6B') === 6);
+cek('parseTingkat menolak teks tanpa angka', AksesSiswaKelasService::parseTingkat('satu') === null);
+
+$db->table('siswa')->whereIn('nisn', ['0099999201', '0099999204', '0099999205'])->delete();
+$db->table('users')->whereIn('username', ['uji8.kelas5', 'uji8.kelas4', 'uji8.demo1', 'uji8.yatim'])->delete();
+$db->table('kelas')->whereIn('nama', ['UJI8-5A', 'UJI8-4'])->delete();
+
+$db->table('kelas')->insert(['nama' => 'UJI8-5A', 'tingkat' => 'Kelas 5', 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')]);
+$kelasLimaId = (int) $db->insertID();
+$db->table('kelas')->insert(['nama' => 'UJI8-4', 'tingkat' => 'Kelas 4', 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')]);
+$kelasEmpatId = (int) $db->insertID();
+
+$kasusAkses = [
+    ['uji8.kelas5', $kelasLimaId, 0, true, 'Siswa kelas 5 boleh mengakses aplikasi'],
+    ['uji8.kelas4', $kelasEmpatId, 0, false, 'Siswa kelas 4 ditolak mengakses aplikasi'],
+    ['uji8.demo1', $kelasEmpatId, 1, true, 'Akun siswa demo dikecualikan dari batasan kelas'],
+];
+$idPenggunaUji = [];
+
+foreach ($kasusAkses as [$usernameUji, $kelasUjiId, $isDemoUji, $harapUji, $namaUji]) {
+    $db->table('users')->insert([
+        'username'             => $usernameUji,
+        'password_hash'        => password_hash('uji12345', PASSWORD_DEFAULT),
+        'nama_lengkap'         => 'Siswa Uji Akses',
+        'role'                 => 'siswa',
+        'is_active'            => 1,
+        'is_demo'              => $isDemoUji,
+        'must_change_password' => 0,
+        'created_at'           => date('Y-m-d H:i:s'),
+        'updated_at'           => date('Y-m-d H:i:s'),
+    ]);
+    $idPenggunaUji[] = (int) $db->insertID();
+    $db->table('siswa')->insert([
+        'user_id'       => $idPenggunaUji[array_key_last($idPenggunaUji)],
+        'nisn'          => '00999992' . ($kelasUjiId === $kelasLimaId ? '05' : ($isDemoUji === 1 ? '01' : '04')),
+        'nama_lengkap'  => 'Siswa Uji Akses',
+        'kelas_id'      => $kelasUjiId,
+        'jenis_kelamin' => 'L',
+        'created_at'    => date('Y-m-d H:i:s'),
+        'updated_at'    => date('Y-m-d H:i:s'),
+    ]);
+
+    cek($namaUji, $aksesKelas->bolehAkses($idPenggunaUji[array_key_last($idPenggunaUji)]) === $harapUji);
+}
+
+$db->table('users')->insert([
+    'username'             => 'uji8.yatim',
+    'password_hash'        => password_hash('uji12345', PASSWORD_DEFAULT),
+    'nama_lengkap'         => 'Siswa Uji Tanpa Master',
+    'role'                 => 'siswa',
+    'is_active'            => 1,
+    'is_demo'              => 0,
+    'must_change_password' => 0,
+    'created_at'           => date('Y-m-d H:i:s'),
+    'updated_at'           => date('Y-m-d H:i:s'),
+]);
+$idPenggunaUji[] = (int) $db->insertID();
+
+cek('Akun siswa tanpa data master ditolak', $aksesKelas->bolehAkses($idPenggunaUji[array_key_last($idPenggunaUji)]) === false);
+
+cek('uraiTingkatKelas menyaring duplikat dan nilai di luar 1-6', \App\Models\PengaturanModel::uraiTingkatKelas('6,5,5,9,x') === [5, 6]);
+cek('uraiTingkatKelas membaca larik centang', \App\Models\PengaturanModel::uraiTingkatKelas(['3', '1', '3']) === [1, 3]);
+cek('uraiTingkatKelas kosong menghasilkan daftar kosong', \App\Models\PengaturanModel::uraiTingkatKelas('') === []);
+
+$pengaturanUji = new PengaturanModel();
+cek('Tingkat izin bawaan adalah kelas 5 dan 6', $pengaturanUji->tingkatKelasSiswaIzin() === [5, 6]);
+
+if (in_array('tingkat_kelas_akses_siswa', $db->getFieldNames('pengaturan'), true)) {
+    $pengaturanAsli = $db->table('pengaturan')->where('id', 1)->get()->getRowArray();
+
+    $db->table('pengaturan')->where('id', 1)->update(['batasi_akses_siswa_kelas' => 1, 'tingkat_kelas_akses_siswa' => '4']);
+    cek('Dinamis: siswa kelas 4 boleh masuk bila tingkat izin diubah ke 4', $aksesKelas->bolehAkses($idPenggunaUji[1]) === true);
+    cek('Dinamis: siswa kelas 5 ditolak bila tingkat izin hanya 4', $aksesKelas->bolehAkses($idPenggunaUji[0]) === false);
+    cek('Pesan penolakan mengikuti tingkat izin dinamis', str_contains($aksesKelas->pesanDitolak(), 'kelas 4'));
+
+    $db->table('pengaturan')->where('id', 1)->update(['batasi_akses_siswa_kelas' => 0]);
+    cek('Dinamis: semua siswa boleh masuk bila batasan dinonaktifkan', $aksesKelas->bolehAkses($idPenggunaUji[1]) === true);
+
+    $db->table('pengaturan')->where('id', 1)->update([
+        'batasi_akses_siswa_kelas'  => (int) ($pengaturanAsli['batasi_akses_siswa_kelas'] ?? 1),
+        'tingkat_kelas_akses_siswa' => (string) ($pengaturanAsli['tingkat_kelas_akses_siswa'] ?? '5,6'),
+    ]);
+}
+
+$db->table('siswa')->whereIn('nisn', ['0099999201', '0099999204', '0099999205'])->delete();
+$db->table('users')->whereIn('id', $idPenggunaUji)->delete();
+$db->table('kelas')->whereIn('id', [$kelasLimaId, $kelasEmpatId])->delete();
+
+cek(
+    'Data uji akses kelas bersih setelah pengujian',
+    $db->table('users')->whereIn('username', ['uji8.kelas5', 'uji8.kelas4', 'uji8.demo1', 'uji8.yatim'])->countAllResults() === 0
+);
 
 bersihkanUjiFase8($db);
 

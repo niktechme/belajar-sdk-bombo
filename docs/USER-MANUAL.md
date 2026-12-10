@@ -121,6 +121,11 @@ Kolom-deskripsi:
 - **email** — Email kerja
 - **foto** — Nama file foto (opsional)
 
+Kolom wajib pada `guru.csv` hanya `nama_lengkap` dan `jenis_kelamin`; kolom
+lain di atas bersifat opsional. Format Dapodik
+(`no,nama_lengkap,gelar_belakang,jenis_kelamin,nuptk,nip,status_kepegawaian,jabatan,wali_kelas_rombel`)
+juga diterima oleh `php spark data-sekolah:impor`.
+
 #### 2. Siswa CSV
 Header (baris pertama):
 ```

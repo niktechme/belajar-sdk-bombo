@@ -44,8 +44,8 @@ try {
     $simpan = Invoke-Http 'POST' "$script:BaseUrl/admin/akun" @{
         username     = $namaPengguna
         email        = $namaPengguna + '@contoh.sch.id'
-        nama_lengkap = 'Guru Kredensial Uji'
-        role         = 'guru'
+        nama_lengkap = 'Penilai Kredensial Uji'
+        role         = 'penilai'
         is_active    = '1'
         password     = $sandiUji
         csrf_token_name = $token
@@ -85,8 +85,8 @@ try {
     $simpan2 = Invoke-Http 'POST' "$script:BaseUrl/admin/akun" @{
         username     = $nama2
         email        = $nama2 + '@contoh.sch.id'
-        nama_lengkap = 'Guru Kredensial Uji 2'
-        role         = 'guru'
+        nama_lengkap = 'Penilai Kredensial Uji 2'
+        role         = 'penilai'
         is_active    = '1'
         password     = $sandiUji2
         csrf_token_name = $token2

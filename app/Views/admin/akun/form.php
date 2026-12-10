@@ -19,12 +19,21 @@ $nilai = fn (string $kolom, $cadangan = '') => old($kolom, $akun[$kolom] ?? $cad
         <form action="<?= $akun === null ? route_to('admin.akun.save') : route_to('admin.akun.update', $akun['id']) ?>" method="post">
             <?= csrf_field() ?>
 
+            <?php if ($akun === null) : ?>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Formulir ini untuk <strong>admin/penilai</strong>. Akun siswa/guru dibuat dari data master: <a href="<?= route_to('admin.akun.tambahSiswa') ?>">Tambah Akun Siswa</a> · <a href="<?= route_to('admin.akun.tambahGuru') ?>">Tambah Akun Guru</a>.
+                </div>
+            <?php endif; ?>
+
             <div class="form-row">
                 <div class="form-group col-md-6">
                     <label for="username">Nama Pengguna <span class="required-mark">*</span></label>
                     <input type="text" class="form-control" id="username" name="username" maxlength="50"
                            value="<?= esc($nilai('username')) ?>" placeholder="Contoh: siswa1 atau NISN" required>
-                    <small class="form-text text-muted">Untuk siswa, gunakan NISN sebagai nama pengguna.</small>
+                    <?php if ($akun !== null) : ?>
+                        <small class="form-text text-muted">Untuk siswa, gunakan NISN sebagai nama pengguna.</small>
+                    <?php endif; ?>
                 </div>
 
                 <div class="form-group col-md-6">
@@ -46,8 +55,10 @@ $nilai = fn (string $kolom, $cadangan = '') => old($kolom, $akun[$kolom] ?? $cad
                     <select class="form-control" id="role" name="role" required>
                         <option value="">-- Pilih --</option>
                         <option value="admin" <?= $nilai('role') === 'admin' ? 'selected' : '' ?>>Administrator</option>
-                        <option value="guru" <?= $nilai('role') === 'guru' ? 'selected' : '' ?>>Guru</option>
-                        <option value="siswa" <?= $nilai('role') === 'siswa' ? 'selected' : '' ?>>Siswa</option>
+                        <?php if ($akun !== null) : ?>
+                            <option value="guru" <?= $nilai('role') === 'guru' ? 'selected' : '' ?>>Guru</option>
+                            <option value="siswa" <?= $nilai('role') === 'siswa' ? 'selected' : '' ?>>Siswa</option>
+                        <?php endif; ?>
                         <option value="penilai" <?= $nilai('role') === 'penilai' ? 'selected' : '' ?>>Penilai</option>
                     </select>
                 </div>

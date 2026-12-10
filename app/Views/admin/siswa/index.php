@@ -5,7 +5,13 @@
  * @var string $pageTitle
  * @var array  $siswa
  * @var array  $kelas
+ * @var int    $kelasDipilih
+ * @var string $statusAkun
+ * @var array  $jumlahPerKelas
  */
+$kelasDipilih   = $kelasDipilih ?? 0;
+$statusAkun     = $statusAkun ?? '';
+$jumlahPerKelas = $jumlahPerKelas ?? ['total' => 0];
 ?>
 <?= $this->extend('layouts/main') ?>
 
@@ -30,6 +36,21 @@ Data Siswa
     <div class="card-header">
         <h3 class="card-title">Daftar Siswa</h3>
         <div class="card-tools">
+            <form method="get" action="<?= route_to('admin.siswa') ?>" class="form-inline">
+                <select name="kelas" class="form-control form-control-sm" onchange="this.form.submit()">
+                    <option value="0" <?= $kelasDipilih === 0 ? 'selected' : '' ?>>Semua Kelas (<?= esc($jumlahPerKelas['total'] ?? 0) ?>)</option>
+                    <?php foreach ($kelas as $itemKelas) : ?>
+                        <option value="<?= esc($itemKelas['id']) ?>" <?= (int) $itemKelas['id'] === $kelasDipilih ? 'selected' : '' ?>>
+                            Kelas <?= esc($itemKelas['nama']) ?> (<?= esc($jumlahPerKelas[(int) $itemKelas['id']] ?? 0) ?>)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <select name="akun" class="form-control form-control-sm ml-2" onchange="this.form.submit()">
+                    <option value="">Status Akun: Semua</option>
+                    <option value="punya" <?= $statusAkun === 'punya' ? 'selected' : '' ?>>Sudah punya akun</option>
+                    <option value="belum" <?= $statusAkun === 'belum' ? 'selected' : '' ?>>Belum punya akun</option>
+                </select>
+            </form>
             <span class="badge badge-info"><?= esc(count($siswa)) ?> siswa</span>
         </div>
     </div>

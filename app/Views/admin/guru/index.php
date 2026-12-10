@@ -5,7 +5,11 @@
  *
  * @var string $pageTitle
  * @var array  $guru
+ * @var string $statusAkun
+ * @var array  $jumlahAkun
  */
+$statusAkun = $statusAkun ?? '';
+$jumlahAkun = $jumlahAkun ?? ['total' => 0, 'punya' => 0, 'belum' => 0];
 ?>
 <?= $this->extend('layouts/main') ?>
 
@@ -30,6 +34,13 @@ Data Guru
     <div class="card-header">
         <h3 class="card-title">Daftar Guru</h3>
         <div class="card-tools">
+            <form method="get" action="<?= route_to('admin.guru') ?>" class="form-inline">
+                <select name="akun" class="form-control form-control-sm" onchange="this.form.submit()">
+                    <option value="">Status Akun: Semua (<?= esc($jumlahAkun['total'] ?? 0) ?>)</option>
+                    <option value="punya" <?= $statusAkun === 'punya' ? 'selected' : '' ?>>Sudah punya akun (<?= esc($jumlahAkun['punya'] ?? 0) ?>)</option>
+                    <option value="belum" <?= $statusAkun === 'belum' ? 'selected' : '' ?>>Belum punya akun (<?= esc($jumlahAkun['belum'] ?? 0) ?>)</option>
+                </select>
+            </form>
             <span class="badge badge-info"><?= esc(count($guru)) ?> guru</span>
         </div>
     </div>

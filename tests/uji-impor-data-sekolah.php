@@ -13,6 +13,8 @@
  * 8. Normalisasi nama rombel/ruangan dan penolakan data tidak valid.
  * 9. Migrasi 038/039 dapat turun dan naik kembali, NUPTK kosong menjadi NULL.
  * 10. Berkas CSV sumber tidak ikut repositori/deploy.
+ * 11. Format berkas guru.csv alternatif (tmp_lahir/tgl_lahir/alamat/no_hp/email/foto)
+ *     diterima tanpa kolom Dapodik dan dipetakan ke kolom tabel guru.
  *
  * SELURUH pengujian berjalan pada basis data uji dan memakai CSV sintetis
  * di tests/fixtures/impor-sekolah. Data uji selalu dibersihkan di akhir.
@@ -689,6 +691,45 @@ try {
 }
 
 cek('Jenis kelamin selain L/P ditolak', str_contains($pesanGender, 'jenis_kelamin harus L atau P'), $pesanGender);
+
+$folderFormatBaru = ujiImporFolderSementara($akar);
+$folderSementara[] = $folderFormatBaru;
+file_put_contents(
+    $folderFormatBaru . DIRECTORY_SEPARATOR . 'guru.csv',
+    'nip,nama_lengkap,jenis_kelamin,tmp_lahir,tgl_lahir,alamat,no_hp,email,foto' . PHP_EOL
+    . '009999000000000999,Uji Format Baru,P,Kota Uji,31-12-1990,Jalan Uji No. 1,081234567890,uji.format.baru@contoh.sch.id,' . PHP_EOL
+);
+
+$rencanaFormatBaru = (new ImporDataSekolahService())->susun(true, false, false, $folderFormatBaru);
+$dataFormatBaru    = $rencanaFormatBaru['guru'][0]['data'] ?? [];
+
+cek('Format berkas guru alternatif diterima tanpa kolom Dapodik', count($rencanaFormatBaru['guru']) === 1);
+cek('tmp_lahir dipetakan ke tempat_lahir', ($dataFormatBaru['tempat_lahir'] ?? '') === 'Kota Uji');
+cek('tgl_lahir DD-MM-YYYY dinormalkan ke YYYY-MM-DD', ($dataFormatBaru['tanggal_lahir'] ?? '') === '1990-12-31');
+cek(
+    'alamat/no_hp/email ikut terpetakan',
+    ($dataFormatBaru['alamat'] ?? '') === 'Jalan Uji No. 1'
+    && ($dataFormatBaru['no_hp'] ?? '') === '081234567890'
+    && ($dataFormatBaru['email'] ?? '') === 'uji.format.baru@contoh.sch.id'
+);
+
+$folderTanggalSalah = ujiImporFolderSementara($akar);
+$folderSementara[] = $folderTanggalSalah;
+file_put_contents(
+    $folderTanggalSalah . DIRECTORY_SEPARATOR . 'guru.csv',
+    'nip,nama_lengkap,jenis_kelamin,tmp_lahir,tgl_lahir,alamat,no_hp,email,foto' . PHP_EOL
+    . '009999000000000998,Uji Tanggal Salah,L,Kota Uji,1990-02-31,,,,' . PHP_EOL
+);
+
+$pesanTanggal = '';
+
+try {
+    (new ImporDataSekolahService())->susun(true, false, false, $folderTanggalSalah);
+} catch (Throwable $e) {
+    $pesanTanggal = $e->getMessage();
+}
+
+cek('Tanggal lahir tidak valid ditolak', str_contains($pesanTanggal, 'tgl_lahir tidak valid'), $pesanTanggal);
 
 echo PHP_EOL . '=== Berkas sumber tidak ikut repositori/deploy ===' . PHP_EOL;
 

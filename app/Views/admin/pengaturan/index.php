@@ -17,6 +17,11 @@ $peran    = [
     'siswa'   => 'Siswa',
     'penilai' => 'Penilai',
 ];
+$batasiAkses = (string) old('batasi_akses_siswa_kelas', (string) ($pengaturan['batasi_akses_siswa_kelas'] ?? '1')) === '1';
+$tingkatLama = old('tingkat_kelas_akses_siswa');
+$tingkatIzin = is_array($tingkatLama)
+    ? array_map('intval', $tingkatLama)
+    : \App\Models\PengaturanModel::uraiTingkatKelas((string) ($pengaturan['tingkat_kelas_akses_siswa'] ?? '5,6'));
 ?>
 <?= $this->extend('layouts/main') ?>
 
@@ -25,7 +30,7 @@ Pengaturan Aplikasi
 <?= $this->endSection() ?>
 
 <?= $this->section('subtitle') ?>
-<div class="small text-muted">Profil sekolah, aturan nilai, kebijakan kata sandi, dan kategori kelayakan.</div>
+<div class="small text-muted">Profil sekolah, aturan nilai, kebijakan kata sandi, akses siswa berdasarkan kelas, dan kategori kelayakan.</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -198,6 +203,37 @@ Pengaturan Aplikasi
                                             <label class="custom-control-label" for="<?= esc($namaKolom) ?>"><?= esc($label) ?></label>
                                         </div>
                                     <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="card card-outline card-success">
+                                <div class="card-header"><h3 class="card-title">Akses Siswa Berdasarkan Kelas</h3></div>
+                                <div class="card-body">
+                                    <div class="custom-control custom-switch mb-2">
+                                        <input type="hidden" name="batasi_akses_siswa_kelas" value="0">
+                                        <input type="checkbox" class="custom-control-input" id="batasi_akses_siswa_kelas"
+                                               name="batasi_akses_siswa_kelas" value="1" <?= $batasiAkses ? 'checked' : '' ?>>
+                                        <label class="custom-control-label" for="batasi_akses_siswa_kelas">Batasi akses siswa berdasarkan tingkat kelas</label>
+                                    </div>
+                                    <p class="text-muted small mb-2">
+                                        Hanya siswa pada tingkat kelas terpilih yang dapat masuk ke aplikasi. Akun demo tidak dibatasi.
+                                        Bila batasan dinonaktifkan, seluruh siswa dapat masuk seperti sebelumnya.
+                                    </p>
+                                    <label>Tingkat kelas yang diizinkan</label>
+                                    <div>
+                                        <?php for ($tingkat = 1; $tingkat <= 6; $tingkat++) : ?>
+                                            <div class="custom-control custom-checkbox custom-control-inline">
+                                                <input type="checkbox" class="custom-control-input" id="tingkat_kelas_akses_siswa_<?= $tingkat ?>"
+                                                       name="tingkat_kelas_akses_siswa[]" value="<?= $tingkat ?>"
+                                                       <?= in_array($tingkat, $tingkatIzin, true) ? 'checked' : '' ?>>
+                                                <label class="custom-control-label" for="tingkat_kelas_akses_siswa_<?= $tingkat ?>">Kelas <?= $tingkat ?></label>
+                                            </div>
+                                        <?php endfor; ?>
+                                    </div>
                                 </div>
                             </div>
                         </div>

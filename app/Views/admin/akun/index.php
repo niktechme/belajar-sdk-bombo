@@ -5,7 +5,9 @@
  * @var string $pageTitle
  * @var array  $akun
  * @var string $filterPeran
+ * @var array  $jumlahPeran
  */
+$jumlahPeran = $jumlahPeran ?? ['total' => 0, 'admin' => 0, 'guru' => 0, 'siswa' => 0, 'penilai' => 0];
 ?>
 <?= $this->extend('layouts/main') ?>
 
@@ -14,9 +16,26 @@ Akun Pengguna
 <?= $this->endSection() ?>
 
 <?= $this->section('header_actions') ?>
-<a href="<?= route_to('admin.akun.create') ?>" class="btn btn-primary btn-sm">
-    <i class="fas fa-plus mr-1"></i> Tambah Akun
-</a>
+<div class="btn-group">
+    <button type="button" class="btn btn-primary btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <i class="fas fa-plus mr-1"></i> Tambah Akun
+    </button>
+    <div class="dropdown-menu dropdown-menu-right">
+        <a href="<?= route_to('admin.akun.tambahSiswa') ?>" class="dropdown-item">
+            <i class="fas fa-user-graduate mr-2 text-info"></i>Akun Siswa
+            <small class="d-block text-muted">Dari data master siswa</small>
+        </a>
+        <a href="<?= route_to('admin.akun.tambahGuru') ?>" class="dropdown-item">
+            <i class="fas fa-chalkboard-teacher mr-2 text-success"></i>Akun Guru
+            <small class="d-block text-muted">Dari data master guru</small>
+        </a>
+        <div class="dropdown-divider"></div>
+        <a href="<?= route_to('admin.akun.create') ?>" class="dropdown-item">
+            <i class="fas fa-user-cog mr-2 text-primary"></i>Akun Admin/Penilai
+            <small class="d-block text-muted">Formulir manual</small>
+        </a>
+    </div>
+</div>
 <a href="<?= route_to('admin.akun.daftarKelas') ?>" class="btn btn-secondary btn-sm">
     <i class="fas fa-print mr-1"></i> Daftar Akun per Kelas
 </a>
@@ -29,11 +48,11 @@ Akun Pengguna
         <div class="card-tools">
             <form method="get" action="<?= route_to('admin.akun') ?>" class="form-inline">
                 <select name="peran" class="form-control form-control-sm" onchange="this.form.submit()">
-                    <option value="">Semua Peran</option>
-                    <option value="admin" <?= $filterPeran === 'admin' ? 'selected' : '' ?>>Administrator</option>
-                    <option value="guru" <?= $filterPeran === 'guru' ? 'selected' : '' ?>>Guru</option>
-                    <option value="siswa" <?= $filterPeran === 'siswa' ? 'selected' : '' ?>>Siswa</option>
-                    <option value="penilai" <?= $filterPeran === 'penilai' ? 'selected' : '' ?>>Penilai</option>
+                    <option value="">Semua Peran (<?= esc($jumlahPeran['total'] ?? 0) ?>)</option>
+                    <option value="admin" <?= $filterPeran === 'admin' ? 'selected' : '' ?>>Administrator (<?= esc($jumlahPeran['admin'] ?? 0) ?>)</option>
+                    <option value="guru" <?= $filterPeran === 'guru' ? 'selected' : '' ?>>Guru (<?= esc($jumlahPeran['guru'] ?? 0) ?>)</option>
+                    <option value="siswa" <?= $filterPeran === 'siswa' ? 'selected' : '' ?>>Siswa (<?= esc($jumlahPeran['siswa'] ?? 0) ?>)</option>
+                    <option value="penilai" <?= $filterPeran === 'penilai' ? 'selected' : '' ?>>Penilai (<?= esc($jumlahPeran['penilai'] ?? 0) ?>)</option>
                 </select>
             </form>
         </div>

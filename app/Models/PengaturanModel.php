@@ -30,6 +30,8 @@ class PengaturanModel extends Model
         'wajib_ganti_sandi_guru',
         'wajib_ganti_sandi_siswa',
         'wajib_ganti_sandi_penilai',
+        'batasi_akses_siswa_kelas',
+        'tingkat_kelas_akses_siswa',
     ];
 
     public function rules(?int $id = null): array
@@ -48,6 +50,8 @@ class PengaturanModel extends Model
             'wajib_ganti_sandi_guru'    => 'required|in_list[0,1]',
             'wajib_ganti_sandi_siswa'   => 'required|in_list[0,1]',
             'wajib_ganti_sandi_penilai' => 'required|in_list[0,1]',
+            'batasi_akses_siswa_kelas'  => 'permit_empty|in_list[0,1]',
+            'tingkat_kelas_akses_siswa' => 'permit_empty|max_length[20]',
         ];
     }
 
@@ -115,5 +119,68 @@ class PengaturanModel extends Model
         }
 
         return true;
+    }
+
+    /**
+     * Apakah akses akun siswa dibatasi berdasarkan tingkat kelas.
+     *
+     * Bawaan (kolom belum tersedia/diisi): dibatasi, sama seperti perilaku awal.
+     */
+    public function batasiAksesSiswaKelas(): bool
+    {
+        $baris = $this->aktif() ?? [];
+
+        if (! array_key_exists('batasi_akses_siswa_kelas', $baris)) {
+            return true;
+        }
+
+        return (int) $baris['batasi_akses_siswa_kelas'] === 1;
+    }
+
+    /**
+     * Daftar tingkat kelas yang diizinkan untuk akun siswa.
+     *
+     * Bawaan: 5 dan 6. Nilai tersimpan berupa daftar angka 1-6
+     * yang dipisahkan koma, misalnya "5,6".
+     *
+     * @return list<int>
+     */
+    public function tingkatKelasSiswaIzin(): array
+    {
+        $baris = $this->aktif() ?? [];
+
+        if (! array_key_exists('tingkat_kelas_akses_siswa', $baris)) {
+            return [5, 6];
+        }
+
+        return self::uraiTingkatKelas((string) $baris['tingkat_kelas_akses_siswa']);
+    }
+
+    /**
+     * Mengurai daftar tingkat kelas (1-6) dari teks atau larik masukan,
+     * membuang nilai di luar rentang dan duplikat, lalu mengurutkannya.
+     *
+     * @param string|array<int, mixed> $nilai
+     *
+     * @return list<int>
+     */
+    public static function uraiTingkatKelas($nilai): array
+    {
+        $potongan = is_array($nilai) ? $nilai : explode(',', (string) $nilai);
+
+        $tingkat = [];
+
+        foreach ($potongan as $potong) {
+            $angka = (int) trim((string) $potong);
+
+            if ($angka >= 1 && $angka <= 6) {
+                $tingkat[] = $angka;
+            }
+        }
+
+        $tingkat = array_values(array_unique($tingkat));
+        sort($tingkat);
+
+        return $tingkat;
     }
 }

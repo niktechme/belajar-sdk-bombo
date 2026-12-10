@@ -32,17 +32,37 @@ class SiswaController extends BaseController
      */
     public function index(): ResponseInterface|string
     {
-        $siswa = $this->model->select('siswa.*, users.username, users.is_active, users.last_login_at, kelas.nama AS kelas_nama')
+        $kelasDipilih = (int) $this->request->getGet('kelas');
+        $statusAkun   = (string) $this->request->getGet('akun');
+
+        $builder = $this->model->select('siswa.*, users.username, users.is_active, users.last_login_at, kelas.nama AS kelas_nama')
             ->join('users', 'users.id = siswa.user_id', 'left')
-            ->join('kelas', 'kelas.id = siswa.kelas_id', 'left')
-            ->orderBy('kelas.nama', 'ASC')
-            ->orderBy('siswa.nama_lengkap', 'ASC')
-            ->findAll();
+            ->join('kelas', 'kelas.id = siswa.kelas_id', 'left');
+
+        if ($kelasDipilih > 0) {
+            $builder->where('siswa.kelas_id', $kelasDipilih);
+        }
+
+        if ($statusAkun === 'punya') {
+            $builder->where('siswa.user_id IS NOT NULL', null, false);
+        } elseif ($statusAkun === 'belum') {
+            $builder->where('siswa.user_id', null);
+        }
+
+        $jumlahPerKelas = ['total' => 0];
+
+        foreach (db_connect()->table('siswa')->select('kelas_id, COUNT(*) AS jumlah', false)->groupBy('kelas_id')->get()->getResultArray() as $barisJumlah) {
+            $jumlahPerKelas[(int) $barisJumlah['kelas_id']] = (int) $barisJumlah['jumlah'];
+            $jumlahPerKelas['total'] += (int) $barisJumlah['jumlah'];
+        }
 
         return $this->render('admin/siswa/index', [
-            'pageTitle' => 'Data Siswa',
-            'siswa'     => $siswa,
-            'kelas'     => (new KelasModel())->orderBy('nama', 'ASC')->findAll(),
+            'pageTitle'      => 'Data Siswa',
+            'siswa'          => $builder->orderBy('kelas.nama', 'ASC')->orderBy('siswa.nama_lengkap', 'ASC')->findAll(),
+            'kelas'          => (new KelasModel())->orderBy('nama', 'ASC')->findAll(),
+            'kelasDipilih'   => $kelasDipilih,
+            'statusAkun'     => $statusAkun,
+            'jumlahPerKelas' => $jumlahPerKelas,
         ]);
     }
 
