@@ -73,9 +73,16 @@ class KktpSeeder extends Seeder
             ->first();
 
         if ($tahunAktif === null) {
-            throw new RuntimeException(
-                'Tahun ajaran aktif belum ditetapkan. Tetapkan tahun ajaran aktif melalui menu Tahun Ajaran sebelum menjalankan seeder KKTP.'
+            // Dilewati tanpa menggagalkan seluruh rangkaian ProduksiSeeder
+            // (produksi maupun instalasi baru). Jalankan kembali seeder ini
+            // setelah tahun ajaran aktif ditetapkan; sifatnya idempoten.
+            CLI::write(
+                'Seeder KKTP dilewati: tahun ajaran aktif belum ditetapkan. '
+                . 'Tetapkan tahun ajaran aktif melalui menu Tahun Ajaran, lalu jalankan '
+                . '"php spark db:seed KktpSeeder" kembali.'
             );
+
+            return;
         }
 
         $model  = new MapelKktpModel();

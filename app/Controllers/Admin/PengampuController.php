@@ -27,21 +27,66 @@ class PengampuController extends BaseController
      */
     public function index(): ResponseInterface|string
     {
-        $pengampu = $this->model->select('pengampu.*, guru.nama_lengkap AS guru_nama, guru.nip, mata_pelajaran.nama AS mapel_nama, kelas.nama AS kelas_nama, tahun_ajaran.tahun, tahun_ajaran.semester')
+        $filterTahun = (int) $this->request->getGet('tahun_ajaran');
+        $filterKelas = (int) $this->request->getGet('kelas');
+        $filterMapel = (int) $this->request->getGet('mapel');
+        $filterGuru  = (int) $this->request->getGet('guru');
+
+        $builder = $this->model->select('pengampu.*, guru.nama_lengkap AS guru_nama, guru.nip, mata_pelajaran.nama AS mapel_nama, kelas.nama AS kelas_nama, tahun_ajaran.tahun, tahun_ajaran.semester')
             ->join('guru', 'guru.id = pengampu.guru_id')
             ->join('mata_pelajaran', 'mata_pelajaran.id = pengampu.mapel_id')
             ->join('kelas', 'kelas.id = pengampu.kelas_id')
-            ->join('tahun_ajaran', 'tahun_ajaran.id = pengampu.tahun_ajaran_id')
-            ->orderBy('pengampu.id', 'DESC')
-            ->findAll();
+            ->join('tahun_ajaran', 'tahun_ajaran.id = pengampu.tahun_ajaran_id');
+
+        if ($filterTahun > 0) {
+            $builder->where('pengampu.tahun_ajaran_id', $filterTahun);
+        }
+
+        if ($filterKelas > 0) {
+            $builder->where('pengampu.kelas_id', $filterKelas);
+        }
+
+        if ($filterMapel > 0) {
+            $builder->where('pengampu.mapel_id', $filterMapel);
+        }
+
+        if ($filterGuru > 0) {
+            $builder->where('pengampu.guru_id', $filterGuru);
+        }
+
+        $db = db_connect();
+        $hitungPerKolom = static function (string $kolom) use ($db): array {
+            $hasil = ['total' => 0];
+
+            foreach ($db->table('pengampu')->select($kolom . ' AS kunci, COUNT(*) AS jumlah', false)->groupBy($kolom)->get()->getResultArray() as $barisJumlah) {
+                $hasil[(int) $barisJumlah['kunci']] = (int) $barisJumlah['jumlah'];
+                $hasil['total'] += (int) $barisJumlah['jumlah'];
+            }
+
+            return $hasil;
+        };
 
         return $this->render('admin/pengampu/index', [
-            'pageTitle' => 'Data Pengampu Guru',
-            'pengampu'  => $pengampu,
-            'guru'      => (new GuruModel())->orderBy('nama_lengkap', 'ASC')->findAll(),
-            'mapel'     => (new MataPelajaranModel())->orderBy('nama', 'ASC')->findAll(),
-            'kelas'     => (new KelasModel())->orderBy('nama', 'ASC')->findAll(),
-            'tahunAjaran' => (new TahunAjaranModel())->orderBy('tahun', 'DESC')->findAll(),
+            'pageTitle'      => 'Data Pengampu Guru',
+            'pengampu'       => $builder
+                ->orderBy('tahun_ajaran.tahun', 'DESC')
+                ->orderBy('tahun_ajaran.semester', 'DESC')
+                ->orderBy('kelas.nama', 'ASC')
+                ->orderBy('mata_pelajaran.nama', 'ASC')
+                ->orderBy('guru.nama_lengkap', 'ASC')
+                ->findAll(),
+            'guru'           => (new GuruModel())->orderBy('nama_lengkap', 'ASC')->findAll(),
+            'mapel'          => (new MataPelajaranModel())->orderBy('nama', 'ASC')->findAll(),
+            'kelas'          => (new KelasModel())->orderBy('nama', 'ASC')->findAll(),
+            'tahunAjaran'    => (new TahunAjaranModel())->orderBy('tahun', 'DESC')->orderBy('semester', 'DESC')->findAll(),
+            'filterTahun'    => $filterTahun,
+            'filterKelas'    => $filterKelas,
+            'filterMapel'    => $filterMapel,
+            'filterGuru'     => $filterGuru,
+            'jumlahPerTahun' => $hitungPerKolom('tahun_ajaran_id'),
+            'jumlahPerKelas' => $hitungPerKolom('kelas_id'),
+            'jumlahPerMapel' => $hitungPerKolom('mapel_id'),
+            'jumlahPerGuru'  => $hitungPerKolom('guru_id'),
         ]);
     }
 

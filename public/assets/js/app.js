@@ -45,10 +45,11 @@
             autoWidth: false,
             pageLength: 10,
             order: [],
-            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
-            dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>' +
-                 '<"row"<"col-sm-12"tr>>' +
-                 '<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>'
+            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']]
+            // Tata letak (panjang data, kotak cari, info, pagination) memakai
+            // layout bawaan DataTables 2.x: kotak cari rata kanan dan
+            // pagination sebaris. Konfigurasi `dom` lama (gaya v1) membuat
+            // kotak cari berhenti di tengah dan pagination melipat aneh.
         };
 
         return $(selector).DataTable($.extend(true, defaults, options || {}));

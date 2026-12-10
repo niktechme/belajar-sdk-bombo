@@ -8,39 +8,152 @@ use App\Models\AngketJawabanModel;
 use App\Models\AngketModel;
 use App\Models\AngketRespondenModel;
 use App\Models\UsersModel;
+use CodeIgniter\CLI\CLI;
 use CodeIgniter\Database\Seeder;
+use RuntimeException;
+use Throwable;
 
 /**
- * Seeder data awal: instrumen angket kelayakan untuk empat kelompok
- * responden (ahli materi, ahli media, guru, dan siswa).
+ * Seeder instrumen angket kelayakan untuk empat kelompok responden
+ * (ahli materi, ahli media, guru, dan siswa).
+ *
+ * Instrumen (angket, aspek, dan butir) adalah data produksi yang harus
+ * selalu tersedia sehingga dibuat pada semua lingkungan dengan
+ * is_demo = 0 dan dapat dijalankan pada lingkungan produksi.
+ *
+ * Contoh responden beserta jawabannya hanya dibuat pada lingkungan
+ * development/testing (data demo, is_demo = 1) bila akun penilai demo
+ * tersedia, agar data validasi pada produksi tidak tercemar jawaban
+ * contoh.
+ *
+ * Idempoten per kode angket: instrumen yang sudah ada dilewati.
+ *
+ * Perintah menjalankan:
+ *     php spark db:seed AngketSeeder
  */
 class AngketSeeder extends Seeder
 {
-    use DemoSeederTrait;
-
     public function run()
     {
-        if ($this->stopJikaLingkunganProduksi()) {
-            return;
-        }
-
-        $angket = new AngketModel();
-
-        // Hanya lewati bila data demo angket sudah tersedia.
-        if ($angket->where('is_demo', 1)->countAllResults() > 0) {
-            return;
-        }
-
-        $aspek   = new AngketAspekModel();
-        $item    = new AngketItemModel();
-        $users   = new UsersModel();
+        $angket    = new AngketModel();
+        $aspek     = new AngketAspekModel();
+        $item      = new AngketItemModel();
+        $users     = new UsersModel();
         $responden = new AngketRespondenModel();
-        $jawaban = new AngketJawabanModel();
+        $jawaban   = new AngketJawabanModel();
 
-        //-----------------------------------------------------------------
-        // Definisi instrumen untuk setiap kelompok responden
-        //-----------------------------------------------------------------
-        $instrumen = [
+        $instrumen = self::instrumen();
+
+        $dibuat       = 0;
+        $dilewati     = 0;
+        $respondenBaru = 0;
+
+        $db = db_connect();
+        $db->transBegin();
+
+        try {
+            $idAngket = [];
+
+            foreach ($instrumen as $data) {
+                $sudahAda = $angket->where('kode', $data['kode'])->first();
+
+                if ($sudahAda !== null) {
+                    $idAngket[$data['kelompok']] = (int) $sudahAda['id'];
+                    $dilewati++;
+                    continue;
+                }
+
+                $tersimpan = $angket->insert([
+                    'kode'               => $data['kode'],
+                    'judul'              => $data['judul'],
+                    'deskripsi'          => $data['deskripsi'],
+                    'kelompok_responden' => $data['kelompok'],
+                    'status'             => 'aktif',
+                    'is_demo'            => 0,
+                ]);
+
+                if (! $tersimpan) {
+                    throw new RuntimeException(
+                        'Angket ' . $data['kode'] . ' gagal disimpan: ' . implode(', ', $angket->errors())
+                    );
+                }
+
+                $angketId                     = (int) $angket->insertID();
+                $idAngket[$data['kelompok']]  = $angketId;
+                $dibuat++;
+
+                $urutanAspek = 1;
+
+                foreach ($data['aspek'] as $dataAspek) {
+                    $aspek->insert([
+                        'angket_id'   => $angketId,
+                        'nama_aspek'  => $dataAspek['nama'],
+                        'deskripsi'   => $dataAspek['deskripsi'],
+                        'urutan'      => $urutanAspek,
+                        'is_demo'     => 0,
+                    ]);
+
+                    $aspekId = (int) $aspek->insertID();
+                    $urutan  = 1;
+
+                    foreach ($dataAspek['items'] as $pertanyaan) {
+                        $item->insert([
+                            'angket_id'   => $angketId,
+                            'aspek_id'    => $aspekId,
+                            'pertanyaan'  => $pertanyaan,
+                            'skala_min'   => 1,
+                            'skala_max'   => 5,
+                            'bobot'       => 1,
+                            'urutan'      => $urutan,
+                            'is_demo'     => 0,
+                        ]);
+
+                        $urutan++;
+                    }
+
+                    $urutanAspek++;
+                }
+            }
+
+            // Contoh responden hanya untuk lingkungan pengembangan/pengujian.
+            if (in_array(ENVIRONMENT, ['development', 'testing'], true)) {
+                $ahliMateri = $users->where('username', 'penilai1')->first();
+                $ahliMedia  = $users->where('username', 'penilai2')->first();
+
+                if ($ahliMateri !== null
+                    && $this->buatResponden($responden, $jawaban, $item, $idAngket['ahli_materi'], $ahliMateri, 'ahli_materi', 4, 'Materi sudah sesuai dengan tujuan pembelajaran. Penyesuaian tambahan dapat ditambahkan pada materi IPA.')) {
+                    $respondenBaru++;
+                }
+
+                if ($ahliMedia !== null
+                    && $this->buatResponden($responden, $jawaban, $item, $idAngket['ahli_media'], $ahliMedia, 'ahli_media', 5, 'Tampilan aplikasi sangat baik dan mudah digunakan oleh siswa.')) {
+                    $respondenBaru++;
+                }
+            }
+
+            if (! $db->transCommit()) {
+                throw new RuntimeException('Transaksi seeder angket gagal diselesaikan.');
+            }
+        } catch (Throwable $e) {
+            $db->transRollback();
+
+            throw $e;
+        }
+
+        CLI::write(
+            'Seeder angket selesai: ' . $dibuat . ' instrumen dibuat, ' . $dilewati
+            . ' dilewati (sudah ada), ' . $respondenBaru . ' responden contoh dibuat.'
+        );
+    }
+
+    /**
+     * Definisi instrumen angket untuk setiap kelompok responden.
+     *
+     * @return list<array{kode: string, judul: string, deskripsi: string, kelompok: string, aspek: list<array{nama: string, deskripsi: string, items: list<string>}>}>
+     */
+    private static function instrumen(): array
+    {
+        return [
             [
                 'kode'    => 'AM-01',
                 'judul'   => 'Angket Validasi Ahli Materi',
@@ -92,7 +205,7 @@ class AngketSeeder extends Seeder
             [
                 'kode'    => 'AM-03',
                 'judul'   => 'Angket Validasi Guru',
-                'deskripsi' => 'Penilaian guru terhadap kemdigunaan materi, soal, dan kuis pada aplikasi.',
+                'deskripsi' => 'Penilaian guru terhadap kemudahan penggunaan materi, soal, dan kuis pada aplikasi.',
                 'kelompok' => 'guru',
                 'aspek'   => [
                     [
@@ -108,7 +221,7 @@ class AngketSeeder extends Seeder
                         'deskripsi' => 'Dampak aplikasi terhadap aktivitas belajar siswa.',
                         'items'     => [
                             'Aplikasi membantu siswa belajar secara mandiri di kelas.',
-                            'Data hasil belajar siswa membantu guru melakukan 평가.',
+                            'Data hasil belajar siswa membantu guru melakukan penilaian.',
                         ],
                     ],
                 ],
@@ -138,72 +251,12 @@ class AngketSeeder extends Seeder
                 ],
             ],
         ];
-
-        $idAngket = [];
-
-        foreach ($instrumen as $data) {
-            $angket->insert([
-                'kode'               => $data['kode'],
-                'judul'              => $data['judul'],
-                'deskripsi'          => $data['deskripsi'],
-                'kelompok_responden' => $data['kelompok'],
-                'status'             => 'aktif',
-                'is_demo' => 1,
-            ]);
-
-            $angketId = (int) $angket->insertID();
-            $idAngket[$data['kelompok']] = $angketId;
-
-            $urutanAspek = 1;
-
-            foreach ($data['aspek'] as $dataAspek) {
-                $aspek->insert([
-                    'angket_id'   => $angketId,
-                    'nama_aspek'  => $dataAspek['nama'],
-                    'deskripsi'   => $dataAspek['deskripsi'],
-                    'urutan'      => $urutanAspek,
-                    'is_demo' => 1,
-                ]);
-
-                $aspekId = (int) $aspek->insertID();
-                $urutan  = 1;
-
-                foreach ($dataAspek['items'] as $pertanyaan) {
-                    $item->insert([
-                        'angket_id'   => $angketId,
-                        'aspek_id'    => $aspekId,
-                        'pertanyaan'  => $pertanyaan,
-                        'skala_min'   => 1,
-                        'skala_max'   => 5,
-                        'bobot'       => 1,
-                        'urutan'      => $urutan,
-                        'is_demo' => 1,
-                    ]);
-
-                    $urutan++;
-                }
-
-                $urutanAspek++;
-            }
-        }
-
-        //-----------------------------------------------------------------
-        // Contoh data responden (ahli materi dan ahli media)
-        //-----------------------------------------------------------------
-        $ahliMateri = $users->where('username', 'penilai1')->first();
-        $ahliMedia  = $users->where('username', 'penilai2')->first();
-
-        if ($ahliMateri !== null) {
-            $this->buatResponden($responden, $jawaban, $item, $idAngket['ahli_materi'], $ahliMateri, 'ahli_materi', 4, 'Materi sudah sesuai dengan tujuan pembelajaran. Penyesuaian tambahan dapat ditambahkan pada materi IPA.');
-        }
-
-        if ($ahliMedia !== null) {
-            $this->buatResponden($responden, $jawaban, $item, $idAngket['ahli_media'], $ahliMedia, 'ahli_media', 5, 'Tampilan aplikasi sangat baik dan mudah digunakan oleh siswa.');
-        }
     }
 
     /**
      * Membuat beserta jawaban seorang responden contoh.
+     *
+     * @return bool True bila responden baru dibuat, false bila sudah ada.
      */
     private function buatResponden(
         AngketRespondenModel $responden,
@@ -214,7 +267,15 @@ class AngketSeeder extends Seeder
         string $kelompok,
         int $skor,
         string $saran
-    ): void {
+    ): bool {
+        $sudahAda = $responden->where('angket_id', $angketId)
+            ->where('user_id', (int) $pengguna['id'])
+            ->first();
+
+        if ($sudahAda !== null) {
+            return false;
+        }
+
         $responden->insert([
             'angket_id'       => $angketId,
             'user_id'         => $pengguna['id'],
@@ -223,7 +284,7 @@ class AngketSeeder extends Seeder
             'is_anonim'       => 0,
             'saran'           => $saran,
             'tanggal_mengisi' => date('Y-m-d H:i:s'),
-            'is_demo' => 1,
+            'is_demo'         => 1,
         ]);
 
         $respondenId = (int) $responden->insertID();
@@ -235,8 +296,10 @@ class AngketSeeder extends Seeder
                 'responden_id' => $respondenId,
                 'item_id'      => $baris['id'],
                 'skor'         => $skor,
-                'is_demo' => 1,
+                'is_demo'      => 1,
             ]);
         }
+
+        return true;
     }
 }

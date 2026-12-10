@@ -112,6 +112,12 @@ $token   = Ambil-Token $halaman.Html
 $simpan  = Invoke-Http 'POST' "$script:BaseUrl/admin/pengampu" @{ guru_id = '1'; mapel_id = '1'; kelas_id = '3'; tahun_ajaran_id = '1'; csrf_token_name = $token } $cookies
 Uji-Cek 'Simpan data pengampu' (($simpan.Status -eq 302 -or $simpan.Status -eq 303) -and ($simpan.Location -like '*admin/pengampu*')) "(status $($simpan.Status))"
 
+$respons = Invoke-Http 'GET' "$script:BaseUrl/admin/pengampu?kelas=3&mapel=1" $null $cookies
+Uji-Cek 'Filter pengampu berdasarkan kelas dan mapel' (($respons.Status -eq 200) -and ($respons.Html -like '*198704122011011002*'))
+
+$respons = Invoke-Http 'GET' "$script:BaseUrl/admin/pengampu?kelas=999999" $null $cookies
+Uji-Cek 'Filter pengampu kelas tak dikenal menghasilkan keadaan kosong' (-not ($respons.Html -like '*198704122011011002*'))
+
 $halaman = Invoke-Http 'GET' "$script:BaseUrl/admin/kktp/tambah" $null $cookies
 $token   = Ambil-Token $halaman.Html
 $simpan  = Invoke-Http 'POST' "$script:BaseUrl/admin/kktp" @{ mapel_id = '1'; kelas_id = '3'; tahun_ajaran_id = '1'; kode = 'KKTP-UJI'; deskripsi = 'Rumusan uji coba'; skor_maks = '100'; bobot = '1'; nilai_kkm = '75'; csrf_token_name = $token } $cookies
