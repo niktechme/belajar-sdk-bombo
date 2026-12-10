@@ -409,3 +409,70 @@ table.dataTable tbody td {
     color: var(--eb-primary);
     background-color: #e8f1fc;
 }
+
+/* ------------------------------------------------------------------ */
+/* Tema guru: berbeda dari admin (biru) dan siswa (cerah)             */
+/* ------------------------------------------------------------------ */
+.teacher-theme {
+    --eb-teacher: #0f766e;
+    --eb-teacher-dark: #134e4a;
+    --eb-teacher-light: #14b8a6;
+}
+
+.teacher-theme .main-header {
+    background: linear-gradient(90deg, var(--eb-teacher-dark) 0%, var(--eb-teacher) 100%) !important;
+    box-shadow: 0 2px 8px rgba(15, 80, 74, .25);
+}
+
+.teacher-theme .main-header .nav-link {
+    color: #fff !important;
+}
+
+.teacher-theme .main-sidebar {
+    background: linear-gradient(180deg, #0b3b37 0%, var(--eb-teacher-dark) 55%, #115e59 100%) !important;
+}
+
+.teacher-theme .brand-text {
+    font-weight: 700 !important;
+}
+
+.teacher-theme .nav-sidebar .nav-link.active {
+    background-color: var(--eb-teacher) !important;
+    color: #fff !important;
+}
+
+.teacher-theme .content-header h1 {
+    color: var(--eb-teacher-dark);
+}
+
+.teacher-theme .btn-primary {
+    background-color: var(--eb-teacher);
+    border-color: var(--eb-teacher-dark);
+}
+
+.teacher-theme .btn-primary:hover,
+.teacher-theme .btn-primary:focus,
+.teacher-theme .btn-primary:active {
+    background-color: var(--eb-teacher-dark);
+    border-color: var(--eb-teacher-dark);
+}
+
+.teacher-theme .card-primary:not(.card-outline) > .card-header {
+    background-color: var(--eb-teacher);
+}
+
+.teacher-hero {
+    background: linear-gradient(120deg, var(--eb-teacher-dark) 0%, var(--eb-teacher) 60%, var(--eb-teacher-light) 100%);
+    border-radius: 16px;
+    padding: 1.4rem 1.6rem;
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(15, 80, 74, .22);
+}
+
+.teacher-hero h2 {
+    font-weight: 700;
+}
+
+.teacher-hero p {
+    color: rgba(255, 255, 255, .85);
+}

@@ -14,10 +14,30 @@ Dasbor Guru
 <?= $this->endSection() ?>
 
 <?= $this->section('subtitle') ?>
-<div class="small text-muted">Selamat datang, <?= esc($namaGuru) ?>. Kelola materi, bank soal, dan kuis pada mapel serta kelas yang diampu.</div>
+<div class="small text-muted">Kelola materi, bank soal, dan kuis pada mapel serta kelas yang diampu.</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<div class="teacher-hero mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between">
+        <div class="mr-3 mb-2 mb-sm-0">
+            <h2 class="h4 mb-1"><i class="fas fa-chalkboard-teacher mr-2"></i>Halo, <?= esc($namaGuru) ?></h2>
+            <p class="mb-0">Siap mengajar hari ini? Buat materi, bank soal, atau kuis baru untuk kelas yang Anda ampu.</p>
+        </div>
+        <div class="d-flex flex-wrap">
+            <a href="<?= route_to('guru.materi.create') ?>" class="btn btn-light btn-sm mr-2 mb-1">
+                <i class="fas fa-plus mr-1"></i> Materi Baru
+            </a>
+            <a href="<?= route_to('guru.soal.create') ?>" class="btn btn-outline-light btn-sm mr-2 mb-1">
+                <i class="fas fa-plus mr-1"></i> Soal Baru
+            </a>
+            <a href="<?= route_to('guru.kuis.create') ?>" class="btn btn-outline-light btn-sm mb-1">
+                <i class="fas fa-plus mr-1"></i> Kuis Baru
+            </a>
+        </div>
+    </div>
+</div>
+
 <div class="row">
     <div class="col-12 col-lg-3 col-md-6">
         <div class="info-box">

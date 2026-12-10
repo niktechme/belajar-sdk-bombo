@@ -1,8 +1,9 @@
 <?php
 /**
- * Tema ramah anak diaktifkan untuk area siswa. Penentuan dilakukan berdasarkan
- * peran pengguna, dan tetap berlaku pada halaman siswa yang dibuka langsung
- * (sebelum autentikasi aktif pada Fase 2).
+ * Tema khusus per area: ramah anak untuk siswa, teal profesional untuk
+ * guru. Penentuan dilakukan berdasarkan peran pengguna, dan tetap
+ * berlaku pada halaman area yang dibuka langsung (sebelum autentikasi
+ * aktif pada Fase 2).
  */
 $router     = service('router');
 $kontroller = (string) $router->controllerName();
@@ -15,6 +16,10 @@ if (str_starts_with($pathAwal, 'index.php/')) {
 $areaSiswa = current_role() === 'siswa'
     || str_contains($kontroller, '\\Siswa\\')
     || str_starts_with($pathAwal, 'siswa');
+
+$areaGuru = current_role() === 'guru'
+    || str_contains($kontroller, '\\Guru\\')
+    || str_starts_with($pathAwal, 'guru');
 
 // Tautan dan teks beranda pada header mengikuti peran pengguna agar tidak
 // selalu tertulis "Beranda" (misalnya "Dasbor" atau "Beranda Belajar").
@@ -62,7 +67,7 @@ foreach (menu_items(current_role()) as $grupHeader) {
 
     <?= $this->renderSection('styles') ?>
 </head>
-<body class="hold-transition sidebar-mini layout-fixed app-body<?= $areaSiswa ? ' student-theme' : '' ?>">
+<body class="hold-transition sidebar-mini layout-fixed app-body<?= $areaSiswa ? ' student-theme' : ($areaGuru ? ' teacher-theme' : '') ?>">
 <div class="wrapper">
 
     <!-- ============ HEADER / NAVBAR ============ -->
