@@ -289,6 +289,14 @@ $routes->group('guru', [
     $routes->get('efektivitas/ekspor', 'EfektivitasController::ekspor', ['as' => 'guru.efektivitas.ekspor']);
     $routes->get('efektivitas/pdf', 'EfektivitasController::pdf', ['as' => 'guru.efektivitas.pdf']);
 
+    //-----------------------------------------------------------------
+    // Modul G: pengisian angket kelayakan kelompok guru (AM-03)
+    //-----------------------------------------------------------------
+    $routes->get('angket', 'AngketController::index', ['as' => 'guru.angket']);
+    $routes->get('angket/isi/(:num)', 'AngketController::isi/$1', ['as' => 'guru.angket.isi']);
+    $routes->post('angket/isi/(:num)', 'AngketController::simpan/$1', ['as' => 'guru.angket.simpan']);
+    $routes->get('angket/hasil/(:num)', 'AngketController::hasil/$1', ['as' => 'guru.angket.hasil']);
+
     $routes->setAutoRoute(false);
 });
 
@@ -323,6 +331,14 @@ $routes->group('siswa', [
     $routes->post('kuis/jawab/(:num)', 'KuisController::jawab/$1', ['as' => 'siswa.kuis.jawab']);
     $routes->post('kuis/selesai/(:num)', 'KuisController::selesai/$1', ['as' => 'siswa.kuis.selesai']);
     $routes->get('kuis/hasil/(:num)', 'KuisController::hasil/$1', ['as' => 'siswa.kuis.hasil']);
+
+    //-----------------------------------------------------------------
+    // Modul G: pengisian angket kelayakan kelompok siswa (AM-04)
+    //-----------------------------------------------------------------
+    $routes->get('angket', 'AngketController::index', ['as' => 'siswa.angket']);
+    $routes->get('angket/isi/(:num)', 'AngketController::isi/$1', ['as' => 'siswa.angket.isi']);
+    $routes->post('angket/isi/(:num)', 'AngketController::simpan/$1', ['as' => 'siswa.angket.simpan']);
+    $routes->get('angket/hasil/(:num)', 'AngketController::hasil/$1', ['as' => 'siswa.angket.hasil']);
 
     $routes->setAutoRoute(false);
 });

@@ -7,7 +7,9 @@
  * @var array  $aspek
  * @var float  $ideal
  * @var string $nama
+ * @var string $dasarRoute
  */
+$dasarRoute = $dasarRoute ?? 'penilai.angket';
 $labelSkor = [
     1 => 'Sangat Tidak Setuju',
     2 => 'Tidak Setuju',
@@ -37,7 +39,7 @@ Isi Angket Kelayakan
     Jawaban yang sudah dikirim tidak dapat diubah.
 </div>
 
-<form action="<?= route_to('penilai.angket.simpan', $angket['id']) ?>" method="post" id="formAngket">
+<form action="<?= route_to($dasarRoute . '.simpan', $angket['id']) ?>" method="post" id="formAngket">
     <?= csrf_field() ?>
 
     <div class="card card-outline card-primary">
@@ -130,7 +132,7 @@ Isi Angket Kelayakan
             <button type="submit" class="btn btn-primary">
                 <i class="fas fa-paper-plane mr-1"></i> Kirim Jawaban
             </button>
-            <a href="<?= route_to('penilai.angket') ?>" class="btn btn-secondary">Batal</a>
+            <a href="<?= route_to($dasarRoute) ?>" class="btn btn-secondary">Batal</a>
         </div>
     </div>
 </form>

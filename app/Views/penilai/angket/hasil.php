@@ -4,7 +4,9 @@
  *
  * @var string $pageTitle
  * @var array  $hasil
+ * @var string $dasarRoute
  */
+$dasarRoute    = $dasarRoute ?? 'penilai.angket';
 $kategori      = $hasil['kategori'];
 $interpretasi  = (is_array($hasil['interpretasi'] ?? null)) ? $hasil['interpretasi'] : [];
 $fokus         = (string) ($interpretasi['fokus'] ?? '');
@@ -56,7 +58,7 @@ Hasil Angket Kelayakan
 <?= $this->endSection() ?>
 
 <?= $this->section('header_actions') ?>
-<a href="<?= route_to('penilai.angket') ?>" class="btn btn-secondary btn-sm">
+<a href="<?= route_to($dasarRoute) ?>" class="btn btn-secondary btn-sm">
     <i class="fas fa-arrow-left mr-1"></i> Kembali
 </a>
 <?= $this->endSection() ?>

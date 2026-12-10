@@ -8,8 +8,10 @@ use App\Services\KelayakanService;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
- * Modul G: pengisian angket kelayakan oleh penilai (ahli materi/media).
+ * Modul G: pengisian angket kelayakan sesuai kelompok responden.
  *
+ * Controller ini dipakai area penilai (ahli materi/media) dan menjadi
+ * induk bagi controller guru dan siswa dengan nama rute berbeda.
  * Seorang pengguna hanya dapat mengisi satu angket satu kali. Angket yang
  * sudah diisi tetap dapat dilihat hasilnya walaupun status angket berubah.
  */
@@ -25,16 +27,26 @@ class AngketController extends BaseController
     }
 
     /**
-     * Daftar angket aktif dan riwayat pengisian penilai.
+     * Dasar nama rute angket pada area pengguna saat ini
+     * (mis. "penilai.angket", "guru.angket", atau "siswa.angket").
+     */
+    protected function dasarRoute(): string
+    {
+        return 'penilai.angket';
+    }
+
+    /**
+     * Daftar angket aktif dan riwayat pengisian pengguna.
      */
     public function index(): ResponseInterface|string
     {
         $userId = (int) current_user_id();
 
         return $this->render('penilai/angket/index', [
-            'pageTitle' => 'Angket Kelayakan',
-            'daftar'    => $this->kelayakan->daftarAngketPenilai($userId),
-            'riwayat'   => $this->kelayakan->riwayatPenilai($userId),
+            'pageTitle'   => 'Angket Kelayakan',
+            'daftar'      => $this->kelayakan->daftarAngketPengguna($userId, (string) current_role()),
+            'riwayat'     => $this->kelayakan->riwayatPenilai($userId),
+            'dasarRoute'  => $this->dasarRoute(),
         ]);
     }
 
@@ -47,37 +59,42 @@ class AngketController extends BaseController
         $struktur = $this->kelayakan->angketTerstruktur($id);
 
         if ($struktur === null) {
-            return redirect()->to(route_to('penilai.angket'))->with('error', 'Angket tidak ditemukan.');
+            return redirect()->to(route_to($this->dasarRoute()))->with('error', 'Angket tidak ditemukan.');
         }
 
         $angket = $struktur['angket'];
 
-        if (! in_array((string) $angket['kelompok_responden'], KelayakanService::KELOMPOK_PENILAI, true)) {
-            return redirect()->to(route_to('penilai.angket'))->with('error', 'Angket ini bukan untuk kelompok penilai.');
+        if (! in_array(
+            (string) $angket['kelompok_responden'],
+            KelayakanService::kelompokUntukPeran((string) current_role()),
+            true
+        )) {
+            return redirect()->to(route_to($this->dasarRoute()))->with('error', 'Angket ini bukan untuk kelompok Anda.');
         }
 
         if ((string) $angket['status'] !== 'aktif') {
-            return redirect()->to(route_to('penilai.angket'))->with('error', 'Angket tidak sedang aktif.');
+            return redirect()->to(route_to($this->dasarRoute()))->with('error', 'Angket tidak sedang aktif.');
         }
 
         $sudah = $this->kelayakan->respondenPenggunaAngket($userId, $id);
 
         if ($sudah !== null) {
             return redirect()
-                ->to(route_to('penilai.angket.hasil', $id))
+                ->to(route_to($this->dasarRoute() . '.hasil', $id))
                 ->with('info', 'Anda sudah mengisi angket ini.');
         }
 
         if ($struktur['item'] === []) {
-            return redirect()->to(route_to('penilai.angket'))->with('error', 'Angket belum memiliki butir pernyataan.');
+            return redirect()->to(route_to($this->dasarRoute()))->with('error', 'Angket belum memiliki butir pernyataan.');
         }
 
         return $this->render('penilai/angket/isi', [
-            'pageTitle' => 'Isi ' . $angket['judul'],
-            'angket'    => $angket,
-            'aspek'     => $struktur['aspek'],
-            'ideal'     => $struktur['ideal'],
-            'nama'      => user_display_name(),
+            'pageTitle'   => 'Isi ' . $angket['judul'],
+            'angket'      => $angket,
+            'aspek'       => $struktur['aspek'],
+            'ideal'       => $struktur['ideal'],
+            'nama'        => user_display_name(),
+            'dasarRoute'  => $this->dasarRoute(),
         ]);
     }
 
@@ -99,13 +116,13 @@ class AngketController extends BaseController
 
         if (! $hasil['berhasil']) {
             return redirect()
-                ->to(route_to('penilai.angket.isi', $id))
+                ->to(route_to($this->dasarRoute() . '.isi', $id))
                 ->withInput()
                 ->with('error', $hasil['pesan']);
         }
 
         return redirect()
-            ->to(route_to('penilai.angket.hasil', $id))
+            ->to(route_to($this->dasarRoute() . '.hasil', $id))
             ->with('success', $hasil['pesan']);
     }
 
@@ -118,18 +135,19 @@ class AngketController extends BaseController
         $responden = $this->kelayakan->respondenPenggunaAngket($userId, $id);
 
         if ($responden === null) {
-            return redirect()->to(route_to('penilai.angket'))->with('error', 'Anda belum mengisi angket ini.');
+            return redirect()->to(route_to($this->dasarRoute()))->with('error', 'Anda belum mengisi angket ini.');
         }
 
         $hasil = $this->kelayakan->hasilResponden($id, (int) $responden['id']);
 
         if ($hasil === null) {
-            return redirect()->to(route_to('penilai.angket'))->with('error', 'Hasil angket tidak ditemukan.');
+            return redirect()->to(route_to($this->dasarRoute()))->with('error', 'Hasil angket tidak ditemukan.');
         }
 
         return $this->render('penilai/angket/hasil', [
-            'pageTitle' => 'Hasil ' . $hasil['angket']['judul'],
-            'hasil'     => $hasil,
+            'pageTitle'   => 'Hasil ' . $hasil['angket']['judul'],
+            'hasil'       => $hasil,
+            'dasarRoute'  => $this->dasarRoute(),
         ]);
     }
 }

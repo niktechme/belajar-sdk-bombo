@@ -17,6 +17,7 @@ use CodeIgniter\Database\Seeder;
  * - Mata pelajaran
  * - KKTP dan nilai ketuntasan per mata pelajaran dan kelas
  * - Instrumen angket kelayakan (AM-01 s.d. AM-04)
+ * - Penugasan pengampu dari wali kelas yang sudah ditetapkan
  *
  * Seeder ini TIDAK membuat akun pengguna. Akun administrator dibuat
  * oleh pengguna melalui perintah interaktif `php spark user:buat-admin`
@@ -32,5 +33,6 @@ class ProduksiSeeder extends Seeder
         $this->call('KelasMapelSeeder');
         $this->call('KktpSeeder');
         $this->call('AngketSeeder');
+        $this->call('PengampuSeeder');
     }
 }

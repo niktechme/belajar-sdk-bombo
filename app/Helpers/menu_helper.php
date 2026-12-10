@@ -193,6 +193,12 @@ if (! function_exists('menu_items')) {
                                 'icon'  => 'fas fa-chart-bar',
                                 'key'   => 'guru.efektivitas',
                             ],
+                            [
+                                'label' => 'Angket Kelayakan',
+                                'url'   => route_to('guru.angket'),
+                                'icon'  => 'fas fa-clipboard-check',
+                                'key'   => 'guru.angket',
+                            ],
                         ],
                     ],
                 ];
@@ -225,6 +231,12 @@ if (! function_exists('menu_items')) {
                                 'url'   => route_to('siswa.kuis'),
                                 'icon'  => 'fas fa-pen-alt',
                                 'key'   => 'siswa.kuis',
+                            ],
+                            [
+                                'label' => 'Angket Kelayakan',
+                                'url'   => route_to('siswa.angket'),
+                                'icon'  => 'fas fa-clipboard-check',
+                                'key'   => 'siswa.angket',
                             ],
                         ],
                     ],

@@ -8,6 +8,7 @@ use App\Models\AngketJawabanModel;
 use App\Models\AngketModel;
 use App\Models\AngketRespondenModel;
 use App\Models\KategoriKelayakanModel;
+use App\Models\UsersModel;
 use CodeIgniter\Database\ConnectionInterface;
 
 /**
@@ -120,14 +121,32 @@ class KelayakanService
     }
 
     /**
-     * Daftar angket aktif yang dapat diisi oleh seorang penilai.
+     * Kelompok responden yang boleh diisi pengguna berdasarkan perannya.
+     *
+     * Penilai dapat mengisi angket ahli materi dan ahli media, guru hanya
+     * angket kelompok guru, dan siswa hanya angket kelompok siswa.
+     *
+     * @return list<string>
+     */
+    public static function kelompokUntukPeran(string $peran): array
+    {
+        return match ($peran) {
+            'penilai' => self::KELOMPOK_PENILAI,
+            'guru'    => ['guru'],
+            'siswa'   => ['siswa'],
+            default   => [],
+        };
+    }
+
+    /**
+     * Daftar angket aktif yang dapat diisi pengguna dengan peran tertentu.
      *
      * @return list<array<string, mixed>>
      */
-    public function daftarAngketPenilai(int $userId): array
+    public function daftarAngketPengguna(int $userId, string $peran): array
     {
         $daftar = (new AngketModel())
-            ->whereIn('kelompok_responden', self::KELOMPOK_PENILAI)
+            ->whereIn('kelompok_responden', self::kelompokUntukPeran($peran))
             ->where('status', 'aktif')
             ->orderBy('kelompok_responden', 'ASC')
             ->orderBy('id', 'ASC')
@@ -157,6 +176,16 @@ class KelayakanService
         unset($item);
 
         return $daftar;
+    }
+
+    /**
+     * Daftar angket aktif yang dapat diisi oleh seorang penilai.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function daftarAngketPenilai(int $userId): array
+    {
+        return $this->daftarAngketPengguna($userId, 'penilai');
     }
 
     /**
@@ -374,7 +403,7 @@ class KelayakanService
     }
 
     /**
-     * Menyimpan jawaban angket seorang penilai.
+     * Menyimpan jawaban angket seorang pengguna sesuai kelompoknya.
      *
      * @param array<int|string, mixed> $skor Skor per `angket_item.id`.
      *
@@ -392,8 +421,18 @@ class KelayakanService
             return $this->gagal('Angket tidak sedang aktif sehingga tidak dapat diisi.');
         }
 
-        if (! in_array((string) $angket['kelompok_responden'], self::KELOMPOK_PENILAI, true)) {
-            return $this->gagal('Angket ini bukan untuk kelompok penilai.');
+        $pengguna = (new UsersModel())->find($userId);
+
+        if ($pengguna === null) {
+            return $this->gagal('Akun pengguna tidak ditemukan.');
+        }
+
+        if (! in_array(
+            (string) $angket['kelompok_responden'],
+            self::kelompokUntukPeran((string) $pengguna['role']),
+            true
+        )) {
+            return $this->gagal('Angket ini bukan untuk kelompok Anda.');
         }
 
         if ($this->respondenPenggunaAngket($userId, $angketId) !== null) {

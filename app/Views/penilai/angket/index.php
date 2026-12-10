@@ -5,7 +5,9 @@
  * @var string $pageTitle
  * @var array  $daftar
  * @var array  $riwayat
+ * @var string $dasarRoute
  */
+$dasarRoute = $dasarRoute ?? 'penilai.angket';
 $warnaKategori = static function (?array $data): string {
     $nama = strtolower((string) ($data['nama'] ?? ''));
 
@@ -31,7 +33,7 @@ Angket Kelayakan
 <?= $this->endSection() ?>
 
 <?= $this->section('subtitle') ?>
-<div class="small text-muted">Isi angket validasi ahli materi dan ahli media, lalu lihat hasil penilaian Anda.</div>
+<div class="small text-muted">Isi angket validasi sesuai kelompok responden Anda, lalu lihat hasil penilaian Anda.</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -74,13 +76,13 @@ Angket Kelayakan
                                     <div class="small text-muted mb-2">
                                         Persentase kelayakan: <strong><?= esc(number_format((float) $item['persentase'], 2, ',', '.')) ?>%</strong>
                                     </div>
-                                    <a href="<?= route_to('penilai.angket.hasil', $item['id']) ?>" class="btn btn-info btn-sm">
+                                    <a href="<?= route_to($dasarRoute . '.hasil', $item['id']) ?>" class="btn btn-info btn-sm">
                                         <i class="fas fa-eye mr-1"></i> Lihat Hasil
                                     </a>
                                 </div>
                             <?php else : ?>
                                 <div class="mt-auto">
-                                    <a href="<?= route_to('penilai.angket.isi', $item['id']) ?>" class="btn btn-primary btn-sm">
+                                    <a href="<?= route_to($dasarRoute . '.isi', $item['id']) ?>" class="btn btn-primary btn-sm">
                                         <i class="fas fa-pen mr-1"></i> Isi Angket
                                     </a>
                                 </div>
@@ -128,7 +130,7 @@ Angket Kelayakan
                                     </span>
                                 </td>
                                 <td class="text-center">
-                                    <a href="<?= route_to('penilai.angket.hasil', $item['angket_id']) ?>" class="btn btn-info btn-sm">
+                                    <a href="<?= route_to($dasarRoute . '.hasil', $item['angket_id']) ?>" class="btn btn-info btn-sm">
                                         <i class="fas fa-eye"></i> Hasil
                                     </a>
                                 </td>
